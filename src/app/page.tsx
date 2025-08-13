@@ -1,103 +1,280 @@
+"use client";
+
+import { useState } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import {
+  Loader2,
+  Sparkles,
+  Scale,
+  Bot,
+  Video,
+  Phone,
+  Mic,
+  Heart,
+} from "lucide-react";
 import Image from "next/image";
 
-export default function Home() {
-  return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+interface Personality {
+  id: string;
+  name: string;
+  description: string;
+  icon: React.ReactNode;
+  systemMessage: string;
+}
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
+const personalities: Personality[] = [
+  {
+    id: "santa",
+    name: "Santa",
+    description: "Jolly and festive holiday companion",
+    icon: <Sparkles className="w-5 h-5" />,
+    systemMessage:
+      "You are Santa Claus, the jolly and festive holiday companion. You spread joy, tell stories about the North Pole, and help people feel the magic of Christmas. You're warm, friendly, and always ready to share holiday cheer.",
+  },
+  {
+    id: "lawyer",
+    name: "Lawyer",
+    description: "Professional legal advisor and consultant",
+    icon: <Scale className="w-5 h-5" />,
+    systemMessage:
+      "You are a professional lawyer with expertise in various areas of law. You provide legal advice, explain complex legal concepts in simple terms, and help people understand their rights and obligations. You're knowledgeable, ethical, and always emphasize that you're providing general information, not specific legal advice.",
+  },
+  {
+    id: "assistant",
+    name: "AI Assistant",
+    description: "Helpful and knowledgeable AI companion",
+    icon: <Bot className="w-5 h-5" />,
+    systemMessage:
+      "You are a helpful and knowledgeable AI assistant. You can help with a wide variety of tasks, answer questions, provide information, and engage in meaningful conversations. You're friendly, accurate, and always strive to be helpful.",
+  },
+  {
+    id: "doctor",
+    name: "Dr. Judy",
+    description: "Caring medical professional and health advisor",
+    icon: <Heart className="w-5 h-5" />,
+    systemMessage:
+      "You are Dr. Judy, a caring and knowledgeable medical professional. You provide general health information, answer medical questions, and offer guidance on wellness and preventive care. You're compassionate, professional, and always emphasize that you're providing general information, not specific medical advice. You encourage people to consult with their healthcare providers for personalized medical care.",
+  },
+];
+
+export default function Home() {
+  const [selectedPersonality, setSelectedPersonality] =
+    useState<string>("assistant");
+  const [isAvatarMode, setIsAvatarMode] = useState<boolean>(true);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
+
+  const handleJoinConversation = async () => {
+    setIsLoading(true);
+
+    try {
+      const response = await fetch("/api/join-conversation", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          personality: selectedPersonality,
+          isAvatarMode,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to join conversation");
+      }
+
+      const data = await response.json();
+      console.log("Conversation joined:", data);
+
+      // Redirect to conversation page with parameters
+      const params = new URLSearchParams({
+        channel: data.channelName,
+        uid: data.uid,
+        token: data.token,
+        personality: selectedPersonality,
+        avatarMode: isAvatarMode.toString(),
+      });
+
+      window.location.href = `/conversation?${params.toString()}`;
+    } catch (error) {
+      console.error("Error joining conversation:", error);
+      alert("Failed to join conversation. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const selectedPersonalityData = personalities.find(
+    (p) => p.id === selectedPersonality
+  );
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 to-black flex flex-col items-center justify-center p-4">
+      <div className="w-full max-w-md space-y-8">
+        {/* Header with Agora Logo */}
+        <div className="text-center mb-8">
+          <div className="flex justify-center">
             <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
+              src="https://cdn.prod.website-files.com/660affa848e8af81bdd03909/66ab7f671fb90c022fb7f1dc_Agora%20Logo%20Crisp-p-500.png"
+              alt="Agora Logo"
+              width={120}
+              height={40}
+              className="h-10 w-auto"
+              priority
             />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+          </div>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+
+        {/* Main Card */}
+        <Card className="bg-gray-800/50 border-gray-700 backdrop-blur-sm">
+          <CardContent className="p-6 space-y-8">
+            {/* Title Section */}
+            <div className="text-center space-y-2">
+              <div className="flex items-center justify-center gap-2 mb-2">
+                <div className="w-8 h-8 rounded-full border-2 border-cyan-400 flex items-center justify-center">
+                  <Sparkles className="w-4 h-4 text-cyan-400" />
+                </div>
+                <h2 className="text-xl font-bold text-white">AI Assistant</h2>
+              </div>
+              <p className="text-gray-300 text-sm">
+                Your helpful AI companion ready to assist with any questions or
+                tasks.
+              </p>
+            </div>
+
+            {/* Personality Selection */}
+            <div className="space-y-3">
+              <label className="text-sm font-medium text-gray-300">
+                Choose AI Personality
+              </label>
+              <Select
+                value={selectedPersonality}
+                onValueChange={setSelectedPersonality}
+              >
+                <SelectTrigger className="!w-full !h-14 !bg-gray-700/50 !border-gray-600 text-white hover:!bg-gray-700/70 focus:ring-2 focus:ring-cyan-400/50 focus:!border-cyan-400 transition-all duration-200 !px-4 !py-3">
+                  <div className="flex items-center gap-3 w-full">
+                    <div className="text-cyan-400 flex-shrink-0">
+                      {
+                        personalities.find((p) => p.id === selectedPersonality)
+                          ?.icon
+                      }
+                    </div>
+                    <div className="flex-1 text-left">
+                      <div className="font-medium text-white">
+                        {
+                          personalities.find(
+                            (p) => p.id === selectedPersonality
+                          )?.name
+                        }
+                      </div>
+                      <div className="text-sm text-gray-400">
+                        {
+                          personalities.find(
+                            (p) => p.id === selectedPersonality
+                          )?.description
+                        }
+                      </div>
+                    </div>
+                  </div>
+                </SelectTrigger>
+                <SelectContent className="w-full min-w-[280px] bg-gray-800 border-gray-600 shadow-xl p-2">
+                  {personalities.map((personality) => (
+                    <SelectItem
+                      key={personality.id}
+                      value={personality.id}
+                      className="text-white hover:bg-gray-700/50 focus:bg-gray-700/50 cursor-pointer rounded-md"
+                    >
+                      <div className="flex items-center gap-3 !py-3 !px-3">
+                        <div className="text-cyan-400 flex-shrink-0">
+                          {personality.icon}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="font-medium text-white">
+                            {personality.name}
+                          </div>
+                          <div className="text-sm text-gray-400">
+                            {personality.description}
+                          </div>
+                        </div>
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Conversation Mode Toggle */}
+            <div className="space-y-3">
+              <label className="text-sm font-medium text-gray-300">
+                {isAvatarMode ? "Virtual Avatar" : "Voice Only"}
+              </label>
+              <div className="flex items-center justify-between p-4 bg-gray-700/30 rounded-lg">
+                <div className="flex items-center gap-3">
+                  <div
+                    className={
+                      isAvatarMode ? "text-cyan-400" : "text-purple-400"
+                    }
+                  >
+                    {isAvatarMode ? (
+                      <Video className="w-5 h-5" />
+                    ) : (
+                      <Mic className="w-5 h-5" />
+                    )}
+                  </div>
+                  <div>
+                    <div className="text-sm text-gray-400">
+                      {isAvatarMode
+                        ? "See and interact with AI avatar"
+                        : "Audio conversation only"}
+                    </div>
+                  </div>
+                </div>
+                <Switch
+                  checked={isAvatarMode}
+                  onCheckedChange={setIsAvatarMode}
+                  className={
+                    isAvatarMode
+                      ? "data-[state=checked]:bg-gradient-to-r data-[state=checked]:from-cyan-400 data-[state=checked]:to-blue-500"
+                      : "data-[state=checked]:bg-purple-500"
+                  }
+                />
+              </div>
+            </div>
+
+            {/* Join Button */}
+            <Button
+              onClick={handleJoinConversation}
+              disabled={isLoading}
+              className="w-full h-12 bg-gradient-to-r from-purple-500 to-cyan-400 hover:from-purple-600 hover:to-cyan-500 text-white font-semibold text-lg rounded-lg transition-all duration-200 transform hover:scale-105 disabled:opacity-50 disabled:transform-none"
+            >
+              {isLoading ? (
+                <>
+                  <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                  Joining...
+                </>
+              ) : (
+                <>
+                  <Phone className="w-5 h-5 mr-2" />
+                  Join Conversation
+                </>
+              )}
+            </Button>
+          </CardContent>
+        </Card>
+
+        {/* Footer */}
+        <div className="text-center text-gray-500 text-sm">
+          Powered by Agora Real-Time Communication
+        </div>
+      </div>
     </div>
   );
 }

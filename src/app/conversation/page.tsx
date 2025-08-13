@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef, useCallback } from "react";
+import { useEffect, useState, useRef, useCallback, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -22,7 +22,7 @@ interface ConversationData {
   isAvatarMode: boolean;
 }
 
-export default function ConversationPage() {
+function ConversationPageContent() {
   const searchParams = useSearchParams();
   const [conversationData, setConversationData] =
     useState<ConversationData | null>(null);
@@ -415,6 +415,23 @@ export default function ConversationPage() {
         Powered by Agora Real-Time Communication
       </div>
     </div>
+  );
+}
+
+export default function ConversationPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-gradient-to-br from-gray-900 to-black flex flex-col items-center justify-center p-4">
+        <div className="text-center space-y-4">
+          <Loader2 className="w-8 h-8 animate-spin text-cyan-400 mx-auto" />
+          <h2 className="text-xl font-semibold text-white">
+            Loading conversation...
+          </h2>
+        </div>
+      </div>
+    }>
+      <ConversationPageContent />
+    </Suspense>
   );
 }
 

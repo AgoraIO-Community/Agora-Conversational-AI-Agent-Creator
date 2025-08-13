@@ -303,7 +303,7 @@ export async function POST(request: NextRequest) {
       try {
         const errorJson = JSON.parse(errorText);
         console.log("Parsed error response:", errorJson);
-      } catch (e) {
+      } catch {
         console.log("Error response is not JSON:", errorText);
       }
 

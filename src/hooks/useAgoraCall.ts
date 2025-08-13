@@ -98,6 +98,7 @@ export function useAgoraCall({
       toggleVideo: () => {},
       error: "Agora SDK not available on server side",
       isJoining: false,
+      isClientInitialized: false,
     };
   }
 

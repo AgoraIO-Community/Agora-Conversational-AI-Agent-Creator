@@ -273,63 +273,76 @@ export async function POST(request: NextRequest) {
       agentToken: agentToken.substring(0, 20) + "...",
     });
 
-    // Make request to Agora Conversational AI API
-    const apiUrl = `https://api.agora.io/api/conversational-ai-agent/v2/projects/${appId}/join`;
-    console.log("Making request to:", apiUrl);
+    // Only create agent if this is not the initial setup call
+    if (existingChannel && existingUid && existingToken) {
+      // Make request to Agora Conversational AI API
+      const apiUrl = `https://api.agora.io/api/conversational-ai-agent/v2/projects/${appId}/join`;
+      console.log("Making request to:", apiUrl);
 
-    const agoraResponse = await fetch(apiUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Basic ${Buffer.from(
-          `${customerId}:${customerSecret}`
-        ).toString("base64")}`,
-      },
-      body: JSON.stringify(payload),
-    });
+      const agoraResponse = await fetch(apiUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Basic ${Buffer.from(
+            `${customerId}:${customerSecret}`
+          ).toString("base64")}`,
+        },
+        body: JSON.stringify(payload),
+      });
 
-    console.log("Agora API response status:", agoraResponse.status);
-    console.log("Agora API response status text:", agoraResponse.statusText);
-    console.log(
-      "Agora API response headers:",
-      Object.fromEntries(agoraResponse.headers.entries())
-    );
+      console.log("Agora API response status:", agoraResponse.status);
+      console.log("Agora API response status text:", agoraResponse.statusText);
+      console.log(
+        "Agora API response headers:",
+        Object.fromEntries(agoraResponse.headers.entries())
+      );
 
-    if (!agoraResponse.ok) {
-      const errorText = await agoraResponse.text();
-      console.log("Agora API error response:", errorText);
+      if (!agoraResponse.ok) {
+        const errorText = await agoraResponse.text();
+        console.log("Agora API error response:", errorText);
 
-      // Try to parse as JSON for more detailed error info
-      try {
-        const errorJson = JSON.parse(errorText);
-        console.log("Parsed error response:", errorJson);
-      } catch {
-        console.log("Error response is not JSON:", errorText);
+        // Try to parse as JSON for more detailed error info
+        try {
+          const errorJson = JSON.parse(errorText);
+          console.log("Parsed error response:", errorJson);
+        } catch {
+          console.log("Error response is not JSON:", errorText);
+        }
+
+        // Return the actual error instead of a mock response
+        console.log("Agora Conversational AI API failed, returning error");
+        return NextResponse.json(
+          {
+            error: "Failed to create conversational AI agent",
+            details: errorText,
+            statusCode: agoraResponse.status,
+          },
+          { status: 500 }
+        );
       }
 
-      // Return the actual error instead of a mock response
-      console.log("Agora Conversational AI API failed, returning error");
-      return NextResponse.json(
-        {
-          error: "Failed to create conversational AI agent",
-          details: errorText,
-          statusCode: agoraResponse.status,
-        },
-        { status: 500 }
-      );
+      const agoraData = await agoraResponse.json();
+
+      return NextResponse.json({
+        success: true,
+        channelName,
+        uid: userUid, // Return userUid (1000) for the user
+        token: existingToken || userToken, // Use existing token if provided, otherwise use generated user token
+        agoraData,
+        personality: personalities[personality],
+        isAvatarMode,
+      });
+    } else {
+      // Initial setup call - just return channel and token info
+      return NextResponse.json({
+        success: true,
+        channelName,
+        uid: userUid, // Return userUid (1000) for the user
+        token: userToken, // Use generated user token
+        personality: personalities[personality],
+        isAvatarMode,
+      });
     }
-
-    const agoraData = await agoraResponse.json();
-
-    return NextResponse.json({
-      success: true,
-      channelName,
-      uid: userUid, // Return userUid (1000) for the user
-      token: existingToken || userToken, // Use existing token if provided, otherwise use generated user token
-      agoraData,
-      personality: personalities[personality],
-      isAvatarMode,
-    });
   } catch (error) {
     console.error("Error joining conversation:", error);
     return NextResponse.json(

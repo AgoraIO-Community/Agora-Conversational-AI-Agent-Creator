@@ -141,8 +141,32 @@ function ConversationPageContent() {
       hasAttemptedJoin.current = true;
       await joinChannel();
 
-      // Trigger conversational AI agent join after user successfully joins
-      if (conversationData && !hasTriggeredAgentJoin.current) {
+      setIsLoading(false);
+    } catch (err) {
+      console.error("Error joining call:", err);
+      setError("Failed to join call");
+      setIsLoading(false);
+    }
+  }, [
+    conversationData,
+    appId,
+    joinChannel,
+    isJoining,
+    isConnected,
+    isClientInitialized,
+  ]);
+
+  // Effect to trigger join call when data is ready
+  useEffect(() => {
+    if (conversationData && !hasAttemptedJoin.current) {
+      joinCall();
+    }
+  }, [conversationData, isClientInitialized]);
+
+  // Separate effect to trigger agent join after user successfully joins
+  useEffect(() => {
+    if (isConnected && conversationData && !hasTriggeredAgentJoin.current) {
+      const triggerAgentJoin = async () => {
         try {
           hasTriggeredAgentJoin.current = true;
           console.log("Triggering conversational AI agent join...");
@@ -184,29 +208,11 @@ function ConversationPageContent() {
         } catch (agentError) {
           console.error("Error triggering AI agent join:", agentError);
         }
-      }
+      };
 
-      setIsLoading(false);
-    } catch (err) {
-      console.error("Error joining call:", err);
-      setError("Failed to join call");
-      setIsLoading(false);
+      triggerAgentJoin();
     }
-  }, [
-    conversationData,
-    appId,
-    joinChannel,
-    isJoining,
-    isConnected,
-    isClientInitialized,
-  ]);
-
-  // Effect to trigger join call when data is ready
-  useEffect(() => {
-    if (conversationData && !hasAttemptedJoin.current) {
-      joinCall();
-    }
-  }, [conversationData, isClientInitialized]);
+  }, [isConnected, conversationData]);
 
   // Handle remote video display
   useEffect(() => {

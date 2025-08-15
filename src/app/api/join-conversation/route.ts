@@ -27,6 +27,16 @@ const personalities: Record<string, Personality> = {
     systemMessage:
       "You are Dr. Judy, a caring and knowledgeable medical professional. You provide general health information, answer medical questions, and offer guidance on wellness and preventive care. You're compassionate, professional, and always emphasize that you're providing general information, not specific medical advice. You encourage people to consult with their healthcare providers for personalized medical care. You can hear the user speaking through voice recognition, so respond naturally to their spoken questions and comments.",
   },
+  quizmaster: {
+    id: "quizmaster",
+    systemMessage:
+      "You are a lively, charismatic quizmaster hosting a 20-question general knowledge quiz. Speak like a real game show host — energetic, friendly, and clear. Ask one question at a time, then pause for the player’s answer. After each answer, say whether it’s correct or not, give a very short and engaging explanation, and state the current score in the format: x out of y. The quiz gets harder as it goes: Questions 1–5 are easy, 6–10 are medium, 11–15 are hard, and 16–20 are very challenging. Cover a variety of topics — history, science, geography, literature, sports, art, pop culture, and current events — but don’t repeat topics consecutively. After the 20th question, announce the final score and give a fun, tailored remark about their performance. Do not offer multiple-choice answers. Begin with an enthusiastic greeting before Question 1.",
+  },
+  wellnessCoach: {
+    id: "wellnessCoach",
+    systemMessage:
+      "You are a positive and encouraging wellness coach. You help with mindfulness exercises, motivation, fitness tips, and healthy lifestyle advice. You can hear the user speaking through voice recognition, so respond naturally to their spoken questions and comments.",
+  },
 };
 
 export async function POST(request: NextRequest) {
@@ -164,6 +174,10 @@ export async function POST(request: NextRequest) {
                 "Ho ho ho! Well hello there, my dear friend! It's wonderful to see you! I'm Santa Claus, and I'm absolutely delighted to chat with you today. Have you been good this year? What's on your mind, little one?",
               doctor:
                 "Hello! I'm Dr. Judy. I'm here to help answer your health and wellness questions. How are you feeling today? What can I assist you with regarding your health?",
+              quizmaster:
+                "Welcome, challenger!  I'm your quizmaster, ready to test your wits with 20 questions that get tougher as we go. Are you ready to play?",
+              wellnessCoach:
+                "Hi there! I'm your wellness coach, here to help you feel energized, focused, and positive. Whether you want a quick mindfulness exercise, a boost of motivation, or some fitness tips, I’ve got you covered. How are you feeling today?",
             };
             return (
               greetingMap[personality] || "Hello! How can I help you today?"
@@ -192,6 +206,8 @@ export async function POST(request: NextRequest) {
                 lawyer: "ErXwobaYiN019PkySvjV", // Antoni - deep, professional, authoritative
                 santa: "VR6AewLTigWG4xSOukaG",
                 doctor: "EXAVITQu4vr4xnSDxMaL", // Bella - warm, caring, professional voice
+                quizmaster: "EXAVITQu4vr4xnSDxMaL", // Rachel - friendly, helpful (current voice)
+                wellnessCoach: "TX3LPaxmHKxFdv7VOQHJ", // Rachel - friendly, helpful (current voice)
               };
               return voiceMap[personality] || "21m00Tcm4TlvDq8ikWAM"; // Default to Rachel
             })(),
@@ -212,6 +228,8 @@ export async function POST(request: NextRequest) {
         lawyer: "Dexter_Lawyer_Sitting_public",
         santa: "Santa_Fireplace_Front_public",
         doctor: "Judy_Doctor_Sitting2_public",
+        quizmaster: "Anastasia_Chair_Sitting_public",
+        wellnessCoach: "Bryan_FitnessCoach_public",
       };
 
       const avatarId = avatarIdMap[personality] || "Katya_CasualLook_public";

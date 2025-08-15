@@ -84,6 +84,10 @@ function ConversationPageContent() {
           ? "Lawyer"
           : personality === "doctor"
           ? "Dr. Judy"
+          : personality === "quizmaster"
+          ? "Quizmaster"
+          : personality === "wellnessCoach"
+          ? "Wellness Coach"
           : "AI Assistant",
       description:
         personality === "santa"
@@ -92,6 +96,10 @@ function ConversationPageContent() {
           ? "Professional legal advisor and consultant"
           : personality === "doctor"
           ? "Caring medical professional and health advisor"
+          : personality === "quizmaster"
+          ? "Lively quizmaster hosting a 20-question general knowledge quiz"
+          : personality === "wellnessCoach"
+          ? "Positive and encouraging wellness coach"
           : "Helpful and knowledgeable AI companion",
     };
 
@@ -426,20 +434,22 @@ function ConversationPageContent() {
 
 export default function ConversationPage() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 to-black flex flex-col items-center justify-center p-4">
-        <div className="text-center space-y-4">
-          <Loader2 className="w-8 h-8 animate-spin text-cyan-400 mx-auto" />
-          <h2 className="text-xl font-semibold text-white">
-            Loading conversation...
-          </h2>
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-gradient-to-br from-gray-900 to-black flex flex-col items-center justify-center p-4">
+          <div className="text-center space-y-4">
+            <Loader2 className="w-8 h-8 animate-spin text-cyan-400 mx-auto" />
+            <h2 className="text-xl font-semibold text-white">
+              Loading conversation...
+            </h2>
+          </div>
         </div>
-      </div>
-    }>
+      }
+    >
       <ConversationPageContent />
     </Suspense>
   );
 }
 
 // Force dynamic rendering to prevent static generation issues
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";

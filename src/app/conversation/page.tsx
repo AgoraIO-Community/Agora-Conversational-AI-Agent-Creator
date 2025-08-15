@@ -27,6 +27,7 @@ function ConversationPageContent() {
     useState<ConversationData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [audioLevel, setAudioLevel] = useState(0);
   const remoteVideoRef = useRef<HTMLDivElement>(null);
   const hasAttemptedJoin = useRef(false);
   const hasTriggeredAgentJoin = useRef(false);
@@ -231,6 +232,45 @@ function ConversationPageContent() {
     }
   }, [remoteUsers]);
 
+  // Voice activity detection
+  useEffect(() => {
+    if (!isMuted && isConnected) {
+      navigator.mediaDevices
+        .getUserMedia({ audio: true })
+        .then((stream) => {
+          const audioContext = new AudioContext();
+          const source = audioContext.createMediaStreamSource(stream);
+          const analyser = audioContext.createAnalyser();
+          analyser.fftSize = 256;
+          source.connect(analyser);
+
+          const bufferLength = analyser.frequencyBinCount;
+          const dataArray = new Uint8Array(bufferLength);
+
+          const checkAudioLevel = () => {
+            analyser.getByteFrequencyData(dataArray);
+            const average = dataArray.reduce((a, b) => a + b) / bufferLength;
+            // Normalize audio level to 0-100 range and apply some amplification
+            const normalizedLevel = Math.min((average / 128) * 100, 100);
+            setAudioLevel(normalizedLevel);
+          };
+
+          const interval = setInterval(checkAudioLevel, 50);
+
+          return () => {
+            clearInterval(interval);
+            audioContext.close();
+            stream.getTracks().forEach((track) => track.stop());
+          };
+        })
+        .catch((err) => {
+          console.log("Voice activity detection not available:", err);
+        });
+    } else {
+      setAudioLevel(0);
+    }
+  }, [isMuted, isConnected]);
+
   const handleLeaveCall = async () => {
     try {
       // Leave the Agora channel
@@ -323,6 +363,79 @@ function ConversationPageContent() {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          {/* Voice Activity Indicator */}
+          {!isMuted && isConnected && (
+            <div className="flex items-center gap-2">
+              <div className="flex items-end gap-0.5 h-4">
+                <div
+                  className="w-1 rounded-full transition-all duration-75"
+                  style={{
+                    height: `${Math.max(audioLevel * 0.3, 2)}px`,
+                    backgroundColor:
+                      audioLevel > 0
+                        ? `hsl(${Math.max(
+                            180 - audioLevel * 1.8,
+                            0
+                          )}, 70%, 60%)`
+                        : "rgb(34 211 238)", // cyan-400
+                  }}
+                />
+                <div
+                  className="w-1 rounded-full transition-all duration-75"
+                  style={{
+                    height: `${Math.max(audioLevel * 0.4, 2)}px`,
+                    backgroundColor:
+                      audioLevel > 0
+                        ? `hsl(${Math.max(
+                            180 - audioLevel * 1.8,
+                            0
+                          )}, 70%, 60%)`
+                        : "rgb(34 211 238)", // cyan-400
+                  }}
+                />
+                <div
+                  className="w-1 rounded-full transition-all duration-75"
+                  style={{
+                    height: `${Math.max(audioLevel * 0.5, 2)}px`,
+                    backgroundColor:
+                      audioLevel > 0
+                        ? `hsl(${Math.max(
+                            180 - audioLevel * 1.8,
+                            0
+                          )}, 70%, 60%)`
+                        : "rgb(34 211 238)", // cyan-400
+                  }}
+                />
+                <div
+                  className="w-1 rounded-full transition-all duration-75"
+                  style={{
+                    height: `${Math.max(audioLevel * 0.4, 2)}px`,
+                    backgroundColor:
+                      audioLevel > 0
+                        ? `hsl(${Math.max(
+                            180 - audioLevel * 1.8,
+                            0
+                          )}, 70%, 60%)`
+                        : "rgb(34 211 238)", // cyan-400
+                  }}
+                />
+                <div
+                  className="w-1 rounded-full transition-all duration-75"
+                  style={{
+                    height: `${Math.max(audioLevel * 0.3, 2)}px`,
+                    backgroundColor:
+                      audioLevel > 0
+                        ? `hsl(${Math.max(
+                            180 - audioLevel * 1.8,
+                            0
+                          )}, 70%, 60%)`
+                        : "rgb(34 211 238)", // cyan-400
+                  }}
+                />
+              </div>
+            </div>
+          )}
+
           <Button
             variant="outline"
             size="sm"
@@ -362,7 +475,7 @@ function ConversationPageContent() {
               </div>
             ) : (
               // Show placeholder
-              <div className="w-64 h-64 bg-gray-800/50 rounded-full border-2 border-cyan-400/30 flex items-center justify-center">
+              <div className="w-64 h-64 flex items-center justify-center">
                 <div className="text-center">
                   <div className="w-16 h-16 bg-gradient-to-r from-cyan-400 to-blue-500 rounded-full flex items-center justify-center mx-auto mb-4">
                     <span className="text-2xl font-bold text-white">

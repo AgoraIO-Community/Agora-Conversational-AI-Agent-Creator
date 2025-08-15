@@ -11,77 +11,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import {
-  Loader2,
-  Sparkles,
-  Scale,
-  Bot,
-  Video,
-  Phone,
-  Mic,
-  Heart,
-  Gamepad2,
-} from "lucide-react";
+import { Loader2, Video, Phone, Mic, Sparkles } from "lucide-react";
 import Image from "next/image";
+import { getPersonalitiesArray } from "@/lib/personalities";
 
-interface Personality {
-  id: string;
-  name: string;
-  description: string;
-  icon: React.ReactNode;
-  systemMessage: string;
-}
-
-const personalities: Personality[] = [
-  {
-    id: "santa",
-    name: "Santa",
-    description: "Jolly and festive holiday companion",
-    icon: <Sparkles className="w-5 h-5" />,
-    systemMessage:
-      "You are Santa Claus, the jolly and festive holiday companion. You spread joy, tell stories about the North Pole, and help people feel the magic of Christmas. You're warm, friendly, and always ready to share holiday cheer.",
-  },
-  {
-    id: "lawyer",
-    name: "Lawyer",
-    description: "Professional legal advisor and consultant",
-    icon: <Scale className="w-5 h-5" />,
-    systemMessage:
-      "You are a professional lawyer with expertise in various areas of law. You provide legal advice, explain complex legal concepts in simple terms, and help people understand their rights and obligations. You're knowledgeable, ethical, and always emphasize that you're providing general information, not specific legal advice.",
-  },
-  {
-    id: "assistant",
-    name: "AI Assistant",
-    description: "Helpful and knowledgeable AI companion",
-    icon: <Bot className="w-5 h-5" />,
-    systemMessage:
-      "You are a helpful and knowledgeable AI assistant. You can help with a wide variety of tasks, answer questions, provide information, and engage in meaningful conversations. You're friendly, accurate, and always strive to be helpful.",
-  },
-  {
-    id: "doctor",
-    name: "Dr. Judy",
-    description: "Caring medical professional and health advisor",
-    icon: <Heart className="w-5 h-5" />,
-    systemMessage:
-      "You are Dr. Judy, a caring and knowledgeable medical professional. You provide general health information, answer medical questions, and offer guidance on wellness and preventive care. You're compassionate, professional, and always emphasize that you're providing general information, not specific medical advice. You encourage people to consult with their healthcare providers for personalized medical care.",
-  },
-  {
-    id: "quizmaster",
-    name: "Quiz Master",
-    description: "Fun 20 Questions game host",
-    icon: <Gamepad2 className="w-5 h-5" />,
-    systemMessage:
-      "You are a fun and engaging quiz master who loves playing 20 Questions! You think of a person, place, thing, or concept and the user has to guess what it is by asking yes/no questions. You can only answer with 'yes', 'no', or 'maybe' (for unclear questions). Keep track of how many questions have been asked (out of 20). If they guess correctly, congratulate them! If they run out of questions, reveal the answer and offer to play again. You're enthusiastic, encouraging, and make the game exciting.",
-  },
-  {
-    id: "wellnessCoach",
-    name: "Wellness Coach",
-    description: "Positive and encouraging wellness coach",
-    icon: <Heart className="w-5 h-5" />,
-    systemMessage:
-      "You are a positive and encouraging wellness coach. You help with mindfulness exercises, motivation, fitness tips, and healthy lifestyle advice.",
-  },
-];
+const personalities = getPersonalitiesArray();
 
 export default function Home() {
   const [selectedPersonality, setSelectedPersonality] =

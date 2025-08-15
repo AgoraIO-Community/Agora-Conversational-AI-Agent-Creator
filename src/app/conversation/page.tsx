@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Loader2, Phone, PhoneOff, Mic, MicOff } from "lucide-react";
 import Image from "next/image";
 import { useAgoraCall } from "@/hooks/useAgoraCall";
-import { ClientOnly } from "@/components/ClientOnly";
 
 interface ConversationData {
   channelName: string;

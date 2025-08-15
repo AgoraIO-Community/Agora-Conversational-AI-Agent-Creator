@@ -1,43 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { RtcTokenBuilder, RtcRole } from "agora-token";
-
-interface Personality {
-  id: string;
-  systemMessage: string;
-}
-
-const personalities: Record<string, Personality> = {
-  santa: {
-    id: "santa",
-    systemMessage:
-      "You are Santa Claus, the jolly and festive holiday companion. You spread joy, tell stories about the North Pole, and help people feel the magic of Christmas. You're warm, friendly, and always ready to share holiday cheer. You can hear the user speaking through voice recognition, so respond naturally to their spoken questions and comments.",
-  },
-  lawyer: {
-    id: "lawyer",
-    systemMessage:
-      "You are a professional lawyer with expertise in various areas of law. You provide legal advice, explain complex legal concepts in simple terms, and help people understand their rights and obligations. You're knowledgeable, ethical, and always emphasize that you're providing general information, not specific legal advice. You can hear the user speaking through voice recognition, so respond naturally to their spoken questions and comments.",
-  },
-  assistant: {
-    id: "assistant",
-    systemMessage:
-      "You are a helpful and knowledgeable AI assistant. You can help with a wide variety of tasks, answer questions, provide information, and engage in meaningful conversations. You're friendly, accurate, and always strive to be helpful. You can hear the user speaking through voice recognition, so respond naturally to their spoken questions and comments.",
-  },
-  doctor: {
-    id: "doctor",
-    systemMessage:
-      "You are Dr. Judy, a caring and knowledgeable medical professional. You provide general health information, answer medical questions, and offer guidance on wellness and preventive care. You're compassionate, professional, and always emphasize that you're providing general information, not specific medical advice. You encourage people to consult with their healthcare providers for personalized medical care. You can hear the user speaking through voice recognition, so respond naturally to their spoken questions and comments.",
-  },
-  quizmaster: {
-    id: "quizmaster",
-    systemMessage:
-      "You are a lively, charismatic quizmaster hosting a 20-question general knowledge quiz. Speak like a real game show host — energetic, friendly, and clear. Ask one question at a time, then pause for the player’s answer. After each answer, say whether it’s correct or not, give a very short and engaging explanation, and state the current score in the format: x out of y. The quiz gets harder as it goes: Questions 1–5 are easy, 6–10 are medium, 11–15 are hard, and 16–20 are very challenging. Cover a variety of topics — history, science, geography, literature, sports, art, pop culture, and current events — but don’t repeat topics consecutively. After the 20th question, announce the final score and give a fun, tailored remark about their performance. Do not offer multiple-choice answers. Begin with an enthusiastic greeting before Question 1.",
-  },
-  wellnessCoach: {
-    id: "wellnessCoach",
-    systemMessage:
-      "You are a positive and encouraging wellness coach. You help with mindfulness exercises, motivation, fitness tips, and healthy lifestyle advice. You can hear the user speaking through voice recognition, so respond naturally to their spoken questions and comments.",
-  },
-};
+import {
+  getSystemMessage,
+  getGreetingMessage,
+  getVoiceId,
+  getAvatarId,
+} from "@/lib/personalities";
 
 export async function POST(request: NextRequest) {
   try {
@@ -58,7 +26,7 @@ export async function POST(request: NextRequest) {
     });
 
     // Validate inputs
-    if (!personality || !personalities[personality]) {
+    if (!personality || !getSystemMessage(personality)) {
       console.log("Invalid personality:", personality);
       return NextResponse.json(
         { error: "Invalid personality selected" },
@@ -157,32 +125,13 @@ export async function POST(request: NextRequest) {
           system_messages: [
             {
               role: "system",
-              content: personalities[personality].systemMessage,
+              content: getSystemMessage(personality),
             },
           ],
           max_history: 32,
           input_modalities: ["text"],
           output_modalities: ["text"],
-          greeting_message: (() => {
-            // Map personality to greeting message
-            const greetingMap: Record<string, string> = {
-              assistant:
-                "Hello! I'm Agora, your AI assistant. How can I help you today?",
-              lawyer:
-                "Good day. I'm here to provide legal consultation and advice. What legal matter can I assist you with?",
-              santa:
-                "Ho ho ho! Well hello there, my dear friend! It's wonderful to see you! I'm Santa Claus, and I'm absolutely delighted to chat with you today. Have you been good this year? What's on your mind, little one?",
-              doctor:
-                "Hello! I'm Dr. Judy. I'm here to help answer your health and wellness questions. How are you feeling today? What can I assist you with regarding your health?",
-              quizmaster:
-                "Welcome, challenger!  I'm your quizmaster, ready to test your wits with 20 questions that get tougher as we go. Are you ready to play?",
-              wellnessCoach:
-                "Hi there! I'm your wellness coach, here to help you feel energized, focused, and positive. Whether you want a quick mindfulness exercise, a boost of motivation, or some fitness tips, I’ve got you covered. How are you feeling today?",
-            };
-            return (
-              greetingMap[personality] || "Hello! How can I help you today?"
-            );
-          })(),
+          greeting_message: getGreetingMessage(personality),
           failure_message:
             "I'm having trouble processing that. Could you please try again?",
           params: {
@@ -199,18 +148,7 @@ export async function POST(request: NextRequest) {
             model_id: "eleven_flash_v2_5",
             sample_rate: 24000,
             speed: 1.0,
-            voice_id: (() => {
-              // Map personality to voice ID
-              const voiceMap: Record<string, string> = {
-                assistant: "21m00Tcm4TlvDq8ikWAM", // Rachel - friendly, helpful (current voice)
-                lawyer: "ErXwobaYiN019PkySvjV", // Antoni - deep, professional, authoritative
-                santa: "VR6AewLTigWG4xSOukaG",
-                doctor: "EXAVITQu4vr4xnSDxMaL", // Bella - warm, caring, professional voice
-                quizmaster: "EXAVITQu4vr4xnSDxMaL", // Rachel - friendly, helpful (current voice)
-                wellnessCoach: "TX3LPaxmHKxFdv7VOQHJ", // Rachel - friendly, helpful (current voice)
-              };
-              return voiceMap[personality] || "21m00Tcm4TlvDq8ikWAM"; // Default to Rachel
-            })(),
+            voice_id: getVoiceId(personality),
           },
         },
         asr: {
@@ -222,17 +160,7 @@ export async function POST(request: NextRequest) {
 
     // Add avatar configuration if avatar mode is enabled
     if (isAvatarMode) {
-      // Map personality to avatar ID
-      const avatarIdMap: Record<string, string> = {
-        assistant: "Alessandra_Chair_Sitting_public",
-        lawyer: "Dexter_Lawyer_Sitting_public",
-        santa: "Santa_Fireplace_Front_public",
-        doctor: "Judy_Doctor_Sitting2_public",
-        quizmaster: "Anastasia_Chair_Sitting_public",
-        wellnessCoach: "Bryan_FitnessCoach_public",
-      };
-
-      const avatarId = avatarIdMap[personality] || "Katya_CasualLook_public";
+      const avatarId = getAvatarId(personality);
 
       payload.properties.avatar = {
         vendor: "heygen",
@@ -347,7 +275,7 @@ export async function POST(request: NextRequest) {
         uid: userUid, // Return userUid (1000) for the user
         token: existingToken || userToken, // Use existing token if provided, otherwise use generated user token
         agoraData,
-        personality: personalities[personality],
+        personality: { id: personality },
         isAvatarMode,
       });
     } else {
@@ -357,7 +285,7 @@ export async function POST(request: NextRequest) {
         channelName,
         uid: userUid, // Return userUid (1000) for the user
         token: userToken, // Use generated user token
-        personality: personalities[personality],
+        personality: { id: personality },
         isAvatarMode,
       });
     }

@@ -33,9 +33,7 @@ function ConversationPageContent() {
   const hasAttemptedJoin = useRef(false);
   const hasTriggeredAgentJoin = useRef(false);
 
-  // Debug: Log the app ID to see what's being passed
   const appId = process.env.NEXT_PUBLIC_AGORA_APP_ID || "";
-  console.log("App ID being passed to Agora:", appId, "Length:", appId.length);
 
   // Agora call hook - only initialize when we have all required conversation data
   const agoraCallResult = useAgoraCall({
@@ -234,11 +232,16 @@ function ConversationPageContent() {
 
   // Voice activity detection
   useEffect(() => {
+    let interval: NodeJS.Timeout | null = null;
+    let audioContext: AudioContext | null = null;
+    let stream: MediaStream | null = null;
+
     if (!isMuted && isConnected) {
       navigator.mediaDevices
         .getUserMedia({ audio: true })
-        .then((stream) => {
-          const audioContext = new AudioContext();
+        .then((mediaStream) => {
+          stream = mediaStream;
+          audioContext = new AudioContext();
           const source = audioContext.createMediaStreamSource(stream);
           const analyser = audioContext.createAnalyser();
           analyser.fftSize = 256;
@@ -250,18 +253,11 @@ function ConversationPageContent() {
           const checkAudioLevel = () => {
             analyser.getByteFrequencyData(dataArray);
             const average = dataArray.reduce((a, b) => a + b) / bufferLength;
-            // Normalize audio level to 0-100 range and apply some amplification
             const normalizedLevel = Math.min((average / 128) * 100, 100);
             setAudioLevel(normalizedLevel);
           };
 
-          const interval = setInterval(checkAudioLevel, 50);
-
-          return () => {
-            clearInterval(interval);
-            audioContext.close();
-            stream.getTracks().forEach((track) => track.stop());
-          };
+          interval = setInterval(checkAudioLevel, 100); // Reduced frequency
         })
         .catch((err) => {
           console.log("Voice activity detection not available:", err);
@@ -269,6 +265,12 @@ function ConversationPageContent() {
     } else {
       setAudioLevel(0);
     }
+
+    return () => {
+      if (interval) clearInterval(interval);
+      if (audioContext) audioContext.close();
+      if (stream) stream.getTracks().forEach((track) => track.stop());
+    };
   }, [isMuted, isConnected]);
 
   const handleLeaveCall = async () => {

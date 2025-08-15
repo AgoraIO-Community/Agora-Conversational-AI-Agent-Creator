@@ -178,7 +178,7 @@ Stops the AI agent when leaving the conversation.
 ### Available Characters
 
 - **Santa**: Jolly and festive holiday companion
-- **Lawyer**: Professional legal advisor and consultant  
+- **Lawyer**: Professional legal advisor and consultant
 - **Doctor**: Caring medical professional and health advisor
 - **Quiz Master**: Lively quizmaster hosting a 20-question general knowledge quiz
 - **Wellness Coach**: Positive and encouraging wellness coach
@@ -187,6 +187,7 @@ Stops the AI agent when leaving the conversation.
 ### Character Configuration
 
 Each character has:
+
 - **System Message**: Defines personality and behavior
 - **Greeting Message**: Initial message when joining
 - **Voice ID**: ElevenLabs voice for TTS
@@ -206,7 +207,7 @@ Each character has:
 Update the character definitions in `src/lib/personalities.tsx`:
 
 - **Voice IDs**: ElevenLabs voice identifiers
-- **Avatar IDs**: HeyGen avatar identifiers  
+- **Avatar IDs**: HeyGen avatar identifiers
 - **System Messages**: Personality and behavior definitions
 - **Greeting Messages**: Initial conversation starters
 
@@ -220,8 +221,9 @@ Update the character definitions in `src/lib/personalities.tsx`:
 4. Deploy
 
 The app is configured with:
+
 - `eslint.ignoreDuringBuilds: true`
-- `typescript.ignoreBuildErrors: true` 
+- `typescript.ignoreBuildErrors: true`
 - `output: 'standalone'`
 
 ### Other Platforms

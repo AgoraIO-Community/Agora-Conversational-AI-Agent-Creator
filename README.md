@@ -1,13 +1,14 @@
-# Agora Conversational AI App
+# Conversational AI
 
-A mobile-friendly conversational AI application built with Next.js 14, featuring virtual avatars and voice interactions powered by Agora's Conversational AI platform.
+Voice-first AI conversations with multiple characters and virtual avatars. Built with Next.js 14 and powered by Agora's Conversational AI platform.
 
 ## Features
 
-- **Dark Theme UI**: Beautiful dark interface with Agora brand colors (cyan blue gradients)
-- **AI Personalities**: Choose from Santa, Lawyer, or AI Assistant with unique system messages
+- **Voice Activity Monitor**: Real-time animated bars showing audio capture with color gradients
+- **Multiple AI Characters**: Choose from Santa, Lawyer, Doctor, Quiz Master, Wellness Coach, and AI Assistant
+- **Virtual Avatars**: Lifelike HeyGen avatars with synchronized lip movement
 - **Dual Modes**: Virtual Avatar (video + audio) or Voice Only (audio-only) conversations
-- **Mobile Optimized**: Responsive design optimized for iPhone screens
+- **Responsive Design**: Optimized for both desktop and mobile devices
 - **Real-time AI**: Powered by Agora's Conversational AI with OpenAI GPT-4, ElevenLabs TTS, and HeyGen avatars
 
 ## Tech Stack
@@ -61,7 +62,7 @@ HEYGEN_API_KEY=your_heygen_api_key
 
 ```bash
 git clone <repository-url>
-cd agora-conversational-ai
+cd ai4
 ```
 
 2. Install dependencies:
@@ -82,10 +83,11 @@ npm run dev
 
 ## Usage
 
-1. **Select AI Personality**: Choose from Santa, Lawyer, or AI Assistant
+1. **Select AI Character**: Choose from Santa, Lawyer, Doctor, Quiz Master, Wellness Coach, or AI Assistant
 2. **Choose Mode**: Toggle between Virtual Avatar (video + audio) or Voice Only
 3. **Join Conversation**: Click the "Join Conversation" button to start
-4. **Interact**: The AI will respond based on the selected personality
+4. **Voice Activity**: Watch the animated bars to see your audio being captured
+5. **Interact**: The AI will respond based on the selected character
 
 ## Project Structure
 
@@ -93,28 +95,37 @@ npm run dev
 src/
 ├── app/
 │   ├── api/
-│   │   └── join-conversation/
-│   │       └── route.ts          # API endpoint for joining conversations
-│   ├── globals.css               # Global styles with dark theme
-│   ├── layout.tsx                # Root layout with dark theme
-│   └── page.tsx                  # Main application interface
+│   │   ├── setup-conversation/
+│   │   │   └── route.ts          # Token and channel generation
+│   │   ├── join-conversation/
+│   │   │   └── route.ts          # AI agent creation
+│   │   └── leave-agent/
+│   │       └── route.ts          # Agent cleanup
+│   ├── conversation/
+│   │   └── page.tsx              # Active conversation interface
+│   ├── globals.css               # Global styles
+│   ├── layout.tsx                # Root layout
+│   └── page.tsx                  # Character selection interface
 ├── components/
 │   └── ui/                       # shadcn/ui components
+├── hooks/
+│   └── useAgoraCall.ts           # Agora RTC hook
 └── lib/
+    ├── personalities.tsx         # Character definitions and helpers
     └── utils.ts                  # Utility functions
 ```
 
 ## API Endpoints
 
-### POST /api/join-conversation
+### POST /api/setup-conversation
 
-Joins an Agora Conversational AI session.
+Generates tokens and channel for initial conversation setup.
 
 **Request Body:**
 
 ```json
 {
-  "personality": "santa|lawyer|assistant",
+  "personality": "santa|lawyer|doctor|quizmaster|wellnessCoach|assistant",
   "isAvatarMode": true|false
 }
 ```
@@ -125,33 +136,79 @@ Joins an Agora Conversational AI session.
 {
   "success": true,
   "channelName": "conversation_1234567890_abc123",
-  "uid": "123456",
+  "uid": 1000,
   "token": "agora_token_here",
-  "agoraData": {
-    /* Agora API response */
-  },
   "personality": {
-    /* Selected personality data */
+    "id": "santa"
   },
   "isAvatarMode": true
 }
 ```
 
+### POST /api/join-conversation
+
+Creates the AI agent for an existing conversation.
+
+**Request Body:**
+
+```json
+{
+  "personality": "santa|lawyer|doctor|quizmaster|wellnessCoach|assistant",
+  "isAvatarMode": true|false,
+  "existingChannel": "conversation_1234567890_abc123",
+  "existingUid": 1000,
+  "existingToken": "agora_token_here"
+}
+```
+
+### POST /api/leave-agent
+
+Stops the AI agent when leaving the conversation.
+
+**Request Body:**
+
+```json
+{
+  "agentId": "agent_id_from_join_response"
+}
+```
+
+## Characters
+
+### Available Characters
+
+- **Santa**: Jolly and festive holiday companion
+- **Lawyer**: Professional legal advisor and consultant  
+- **Doctor**: Caring medical professional and health advisor
+- **Quiz Master**: Lively quizmaster hosting a 20-question general knowledge quiz
+- **Wellness Coach**: Positive and encouraging wellness coach
+- **AI Assistant**: Helpful and knowledgeable AI companion
+
+### Character Configuration
+
+Each character has:
+- **System Message**: Defines personality and behavior
+- **Greeting Message**: Initial message when joining
+- **Voice ID**: ElevenLabs voice for TTS
+- **Avatar ID**: HeyGen avatar for video mode
+- **Icon**: Lucide React icon for UI
+
 ## Customization
 
-### Adding New Personalities
+### Adding New Characters
 
-1. Update the `personalities` array in `src/app/page.tsx`
-2. Add corresponding system messages in `src/app/api/join-conversation/route.ts`
-3. Add appropriate icons from Lucide React
+1. Update the `personalities` object in `src/lib/personalities.tsx`
+2. Add system message, greeting, voice ID, and avatar ID
+3. Import and add the character's icon
 
-### Modifying TTS/Avatar Settings
+### Modifying Voice/Avatar Settings
 
-Update the payload in the API route to use different:
+Update the character definitions in `src/lib/personalities.tsx`:
 
-- ElevenLabs voice IDs
-- HeyGen avatar IDs
-- OpenAI models
+- **Voice IDs**: ElevenLabs voice identifiers
+- **Avatar IDs**: HeyGen avatar identifiers  
+- **System Messages**: Personality and behavior definitions
+- **Greeting Messages**: Initial conversation starters
 
 ## Deployment
 
@@ -161,6 +218,11 @@ Update the payload in the API route to use different:
 2. Connect your repository to Vercel
 3. Add environment variables in Vercel dashboard
 4. Deploy
+
+The app is configured with:
+- `eslint.ignoreDuringBuilds: true`
+- `typescript.ignoreBuildErrors: true` 
+- `output: 'standalone'`
 
 ### Other Platforms
 
@@ -179,10 +241,11 @@ The app can be deployed to any platform that supports Next.js:
 2. **"Failed to join conversation"**: Check your Agora credentials and API keys
 3. **Avatar not showing**: Verify your HeyGen API key and avatar ID
 4. **No audio**: Check ElevenLabs API key and voice ID
+5. **Voice activity bars not moving**: Check microphone permissions
 
 ### Debug Mode
 
-Enable debug logging by adding `console.log` statements in the API route or checking browser developer tools.
+Enable debug logging by checking browser developer tools or server logs.
 
 ## Contributing
 

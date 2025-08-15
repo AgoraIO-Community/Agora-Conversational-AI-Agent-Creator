@@ -8,7 +8,6 @@ import {
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Loader2, Video, Phone, Mic, Sparkles } from "lucide-react";
@@ -27,7 +26,7 @@ export default function Home() {
     setIsLoading(true);
 
     try {
-      const response = await fetch("/api/join-conversation", {
+      const response = await fetch("/api/setup-conversation", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -93,18 +92,20 @@ export default function Home() {
                 <div className="w-8 h-8 rounded-full border-2 border-cyan-400 flex items-center justify-center">
                   <Sparkles className="w-4 h-4 text-cyan-400" />
                 </div>
-                <h2 className="text-xl font-bold text-white">AI Assistant</h2>
+                <h2 className="text-xl font-bold text-white">
+                  Conversational AI
+                </h2>
               </div>
               <p className="text-gray-300 text-sm">
-                Your helpful AI companion ready to assist with any questions or
-                tasks.
+                Voice-first AI conversations with multiple characters and
+                virtual avatars.
               </p>
             </div>
 
-            {/* Personality Selection */}
+            {/* Character Selection */}
             <div className="space-y-3">
               <label className="text-sm font-medium text-gray-300">
-                Choose AI Personality
+                Choose AI Character
               </label>
               <Select
                 value={selectedPersonality}

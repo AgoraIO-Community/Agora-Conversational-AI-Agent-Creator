@@ -34,6 +34,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Validate that we have the required existing data
+    if (!existingChannel || !existingUid || !existingToken) {
+      console.log("Missing existing conversation data");
+      return NextResponse.json(
+        { error: "Missing existing conversation data" },
+        { status: 400 }
+      );
+    }
+
     // Get environment variables
     const appId = process.env.AGORA_APP_ID;
     const customerId = process.env.AGORA_CUSTOMER_ID;
@@ -58,38 +67,23 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Use existing channel or generate new one
-    const channelName =
-      existingChannel ||
-      `conversation_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-
-    // Hardcode UIDs to avoid conflicts
-    const userUid = 1000;
+    // Use existing channel and UIDs
+    const channelName = existingChannel;
+    const userUid = existingUid;
     const agentUid = 1001;
     const avatarUid = 1002;
 
-    // Generate tokens for both user and agent
-    const userToken = RtcTokenBuilder.buildTokenWithUid(
-      appId,
-      appCertificate,
-      channelName,
-      userUid, // Use userUid (1000) for the user token
-      RtcRole.PUBLISHER,
-      86400,
-      86400
-    );
-
+    // Generate tokens for agent and avatar (user token already exists)
     const agentToken = RtcTokenBuilder.buildTokenWithUid(
       appId,
       appCertificate,
       channelName,
-      agentUid, // Use agentUid (1001) for the agent token
+      agentUid,
       RtcRole.PUBLISHER,
       86400,
       86400
     );
 
-    // For the avatar, generate a token for the avatar's UID
     const avatarToken = RtcTokenBuilder.buildTokenWithUid(
       appId,
       appCertificate,
@@ -102,12 +96,10 @@ export async function POST(request: NextRequest) {
 
     console.log("Token details:", {
       existingToken: !!existingToken,
-      generatedToken: !existingToken,
       channelName,
       userUid,
       agentUid,
-      userTokenLength: userToken.length,
-      userTokenPreview: userToken.substring(0, 20) + "...",
+      existingTokenPreview: existingToken.substring(0, 20) + "...",
     });
 
     // Prepare the payload for Agora Conversational AI API
@@ -215,7 +207,7 @@ export async function POST(request: NextRequest) {
       channelName,
       userUid: existingUid,
       agentUid,
-      userToken: userToken.substring(0, 20) + "...",
+      existingToken: existingToken.substring(0, 20) + "...",
       agentToken: agentToken.substring(0, 20) + "...",
     });
 
@@ -273,21 +265,19 @@ export async function POST(request: NextRequest) {
         success: true,
         channelName,
         uid: userUid, // Return userUid (1000) for the user
-        token: existingToken || userToken, // Use existing token if provided, otherwise use generated user token
+        token: existingToken, // Use existing token
         agoraData,
         personality: { id: personality },
         isAvatarMode,
       });
     } else {
-      // Initial setup call - just return channel and token info
-      return NextResponse.json({
-        success: true,
-        channelName,
-        uid: userUid, // Return userUid (1000) for the user
-        token: userToken, // Use generated user token
-        personality: { id: personality },
-        isAvatarMode,
-      });
+      // This should not happen since we validate existing data at the start
+      return NextResponse.json(
+        {
+          error: "Missing conversation data",
+        },
+        { status: 400 }
+      );
     }
   } catch (error) {
     console.error("Error joining conversation:", error);

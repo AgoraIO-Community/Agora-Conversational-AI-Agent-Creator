@@ -28,6 +28,7 @@ function ConversationPageContent() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [audioLevel, setAudioLevel] = useState(0);
+  const [isLeaving, setIsLeaving] = useState(false);
   const remoteVideoRef = useRef<HTMLDivElement>(null);
   const hasAttemptedJoin = useRef(false);
   const hasTriggeredAgentJoin = useRef(false);
@@ -45,7 +46,6 @@ function ConversationPageContent() {
     isAvatarMode: conversationData?.isAvatarMode || false,
   });
 
-  // Use ClientOnly to prevent SSR issues
   const {
     isConnected,
     isMuted,
@@ -272,6 +272,7 @@ function ConversationPageContent() {
   }, [isMuted, isConnected]);
 
   const handleLeaveCall = async () => {
+    setIsLeaving(true);
     try {
       // Leave the Agora channel
       await leaveChannel();
@@ -316,6 +317,22 @@ function ConversationPageContent() {
           </h2>
           <p className="text-gray-400">
             Connecting to {conversationData?.personality.name}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (isLeaving) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-gray-900 to-black flex flex-col items-center justify-center p-4">
+        <div className="text-center space-y-4">
+          <Loader2 className="w-8 h-8 animate-spin text-cyan-400 mx-auto" />
+          <h2 className="text-xl font-semibold text-white">
+            Leaving conversation...
+          </h2>
+          <p className="text-gray-400">
+            Disconnecting from {conversationData?.personality.name}
           </p>
         </div>
       </div>

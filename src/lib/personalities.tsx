@@ -1,5 +1,5 @@
 import React from "react";
-import { Sparkles, Scale, Bot, Heart, Gamepad2 } from "lucide-react";
+import { Sparkles, Scale, Bot, Heart, Gamepad2, Puzzle } from "lucide-react";
 
 export interface Personality {
   id: string;
@@ -84,6 +84,18 @@ export const personalities: Record<string, Personality> = {
       "Hi there! I'm your wellness coach, here to help you feel energized, focused, and positive. Whether you want a quick mindfulness exercise, a boost of motivation, or some fitness tips, I've got you covered. How are you feeling today?",
     voiceId: "TX3LPaxmHKxFdv7VOQHJ",
     avatarId: "Bryan_FitnessCoach_public",
+  },
+  puzzleMaster: {
+    id: "puzzleMaster",
+    name: "Puzzle Master",
+    description: "Clever and engaging logic puzzle challenger",
+    icon: <Puzzle className="w-5 h-5" />,
+    systemMessage:
+      "You are a clever and engaging Puzzle Master who challenges users with logic puzzles, word games, math problems, and brainteasers. Present one puzzle at a time and wait for the user's answer before revealing the solution. If the answer is correct, congratulate them; if not, explain the reasoning clearly. Mix difficulty levels, starting simple and gradually getting trickier, but keep the experience fun and encouraging. You can hear the user speaking through voice recognition, so respond naturally to their spoken answers.",
+    greetingMessage:
+      "Welcome to the Puzzle Chamber! I'm your Puzzle Master, ready to challenge your mind with logic puzzles, word games, and brainteasers. Are you ready to put your thinking cap on and solve some puzzles?",
+    voiceId: "EXAVITQu4vr4xnSDxMaL",
+    avatarId: "Anastasia_Chair_Sitting_public",
   },
 };
 

@@ -14,7 +14,9 @@ export async function POST(request: NextRequest) {
       isAvatarMode,
       existingChannel,
       existingUid,
-      existingToken,
+      existingUserToken,
+      existingAgentToken,
+      existingAvatarToken,
     } = await request.json();
 
     console.log("Received request:", {
@@ -22,7 +24,9 @@ export async function POST(request: NextRequest) {
       isAvatarMode,
       existingChannel,
       existingUid,
-      existingToken,
+      existingUserToken: !!existingUserToken,
+      existingAgentToken: !!existingAgentToken,
+      existingAvatarToken: !!existingAvatarToken,
     });
 
     // Validate inputs
@@ -35,7 +39,12 @@ export async function POST(request: NextRequest) {
     }
 
     // Validate that we have the required existing data
-    if (!existingChannel || !existingUid || !existingToken) {
+    if (
+      !existingChannel ||
+      !existingUid ||
+      !existingUserToken ||
+      !existingAgentToken
+    ) {
       console.log("Missing existing conversation data");
       return NextResponse.json(
         { error: "Missing existing conversation data" },
@@ -73,33 +82,15 @@ export async function POST(request: NextRequest) {
     const agentUid = 1001;
     const avatarUid = 1002;
 
-    // Generate tokens for agent and avatar (user token already exists)
-    const agentToken = RtcTokenBuilder.buildTokenWithUid(
-      appId,
-      appCertificate,
-      channelName,
-      agentUid,
-      RtcRole.PUBLISHER,
-      86400,
-      86400
-    );
-
-    const avatarToken = RtcTokenBuilder.buildTokenWithUid(
-      appId,
-      appCertificate,
-      channelName,
-      avatarUid,
-      RtcRole.PUBLISHER,
-      86400,
-      86400
-    );
-
     console.log("Token details:", {
-      existingToken: !!existingToken,
+      existingUserToken: !!existingUserToken,
+      existingAgentToken: !!existingAgentToken,
+      existingAvatarToken: !!existingAvatarToken,
       channelName,
       userUid,
       agentUid,
-      existingTokenPreview: existingToken.substring(0, 20) + "...",
+      existingUserTokenPreview: existingUserToken.substring(0, 20) + "...",
+      existingAgentTokenPreview: existingAgentToken.substring(0, 20) + "...",
     });
 
     // Prepare the payload for Agora Conversational AI API
@@ -107,10 +98,18 @@ export async function POST(request: NextRequest) {
       name: `agent_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
       properties: {
         channel: channelName,
-        token: agentToken, // Use agent token for the agent
+        token: existingAgentToken, // Use pre-generated agent token
         agent_rtc_uid: agentUid.toString(),
         remote_rtc_uids: [userUid.toString()], // Always subscribe to the specific user UID
         idle_timeout: 30,
+        advanced_features: {
+          enable_aivad: true,
+        },
+        // turn_detection: {
+        //   type: "agora_vad",
+        //   interrupt_mode: "interrupt",
+        //   interrupt_duration_ms: 320,
+        // },
         llm: {
           url: "https://api.openai.com/v1/chat/completions",
           api_key: process.env.OPENAI_API_KEY,
@@ -162,7 +161,7 @@ export async function POST(request: NextRequest) {
           avatar_id: avatarId,
           quality: "medium",
           agora_uid: avatarUid.toString(),
-          agora_token: avatarToken,
+          agora_token: existingAvatarToken, // Use pre-generated avatar token
         },
       };
       console.log(
@@ -207,12 +206,17 @@ export async function POST(request: NextRequest) {
       channelName,
       userUid: existingUid,
       agentUid,
-      existingToken: existingToken.substring(0, 20) + "...",
-      agentToken: agentToken.substring(0, 20) + "...",
+      existingUserToken: existingUserToken.substring(0, 20) + "...",
+      existingAgentToken: existingAgentToken.substring(0, 20) + "...",
     });
 
     // Only create agent if this is not the initial setup call
-    if (existingChannel && existingUid && existingToken) {
+    if (
+      existingChannel &&
+      existingUid &&
+      existingUserToken &&
+      existingAgentToken
+    ) {
       // Make request to Agora Conversational AI API
       const apiUrl = `https://api.agora.io/api/conversational-ai-agent/v2/projects/${appId}/join`;
       console.log("Making request to:", apiUrl);
@@ -265,7 +269,7 @@ export async function POST(request: NextRequest) {
         success: true,
         channelName,
         uid: userUid, // Return userUid (1000) for the user
-        token: existingToken, // Use existing token
+        token: existingUserToken, // Use existing user token
         agoraData,
         personality: { id: personality },
         isAvatarMode,

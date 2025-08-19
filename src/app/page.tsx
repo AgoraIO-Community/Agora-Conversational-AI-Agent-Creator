@@ -44,11 +44,21 @@ export default function Home() {
       const data = await response.json();
       console.log("Conversation joined:", data);
 
+      // Store all tokens in sessionStorage for the conversation page
+      sessionStorage.setItem(
+        "conversation_tokens",
+        JSON.stringify({
+          userToken: data.userToken,
+          agentToken: data.agentToken,
+          avatarToken: data.avatarToken,
+        })
+      );
+
       // Redirect to conversation page with parameters
       const params = new URLSearchParams({
         channel: data.channelName,
         uid: data.uid,
-        token: data.token,
+        token: data.userToken,
         personality: selectedPersonality,
         avatarMode: isAvatarMode.toString(),
       });

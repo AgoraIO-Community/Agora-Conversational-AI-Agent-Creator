@@ -40,7 +40,8 @@ export async function POST(request: NextRequest) {
       channelName,
       userUid,
       RtcRole.PUBLISHER,
-      3600 // 1 hour expiry
+      7200,
+      7200
     );
 
     const agentToken = RtcTokenBuilder.buildTokenWithUid(
@@ -49,7 +50,8 @@ export async function POST(request: NextRequest) {
       channelName,
       agentUid,
       RtcRole.PUBLISHER,
-      3600
+      7200,
+      7200
     );
 
     const avatarToken = RtcTokenBuilder.buildTokenWithUid(
@@ -58,14 +60,17 @@ export async function POST(request: NextRequest) {
       channelName,
       avatarUid,
       RtcRole.PUBLISHER,
-      3600
+      7200,
+      7200
     );
 
     return NextResponse.json({
       success: true,
       channelName,
       uid: userUid,
-      token: userToken,
+      userToken,
+      agentToken,
+      avatarToken,
       personality: { id: personality },
       isAvatarMode,
     });

@@ -186,7 +186,13 @@ function ConversationPageContent() {
               isAvatarMode: conversationData.isAvatarMode,
               existingChannel: conversationData.channelName,
               existingUid: conversationData.uid,
-              existingToken: conversationData.token,
+              existingUserToken: conversationData.token,
+              existingAgentToken: JSON.parse(
+                sessionStorage.getItem("conversation_tokens") || "{}"
+              ).agentToken,
+              existingAvatarToken: JSON.parse(
+                sessionStorage.getItem("conversation_tokens") || "{}"
+              ).avatarToken,
             }),
           });
 

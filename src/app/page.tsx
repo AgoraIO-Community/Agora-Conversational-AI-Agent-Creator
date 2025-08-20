@@ -36,11 +36,11 @@ export default function Home() {
   const [allPersonalities, setAllPersonalities] = useState([...personalities]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Load custom personalities from sessionStorage on component mount
+  // Load custom personalities from localStorage on component mount
   useEffect(() => {
     try {
       const storedCustomPersonalities = JSON.parse(
-        sessionStorage.getItem("custom_personalities") || "[]"
+        localStorage.getItem("custom_personalities") || "[]"
       );
       setCustomPersonalities(storedCustomPersonalities);
       setAllPersonalities([...personalities, ...storedCustomPersonalities]);
@@ -108,16 +108,16 @@ export default function Home() {
     setAllPersonalities((prev) => [...prev, customPersonality]);
     setSelectedPersonality(customPersonality.id);
 
-    // Store custom personality in sessionStorage
+    // Store custom personality in localStorage
     try {
       const existingCustomPersonalities = JSON.parse(
-        sessionStorage.getItem("custom_personalities") || "[]"
+        localStorage.getItem("custom_personalities") || "[]"
       );
       const updatedCustomPersonalities = [
         ...existingCustomPersonalities,
         customPersonality,
       ];
-      sessionStorage.setItem(
+      localStorage.setItem(
         "custom_personalities",
         JSON.stringify(updatedCustomPersonalities)
       );
@@ -138,15 +138,15 @@ export default function Home() {
       setSelectedPersonality("assistant");
     }
 
-    // Update sessionStorage
+    // Update localStorage
     try {
       const existingCustomPersonalities = JSON.parse(
-        sessionStorage.getItem("custom_personalities") || "[]"
+        localStorage.getItem("custom_personalities") || "[]"
       );
       const updatedCustomPersonalities = existingCustomPersonalities.filter(
         (p: any) => p.id !== personalityId
       );
-      sessionStorage.setItem(
+      localStorage.setItem(
         "custom_personalities",
         JSON.stringify(updatedCustomPersonalities)
       );
@@ -249,7 +249,7 @@ export default function Home() {
 
         console.log("Created new character:", newCharacter);
 
-        // Add to state and sessionStorage
+        // Add to state and localStorage
         handleCustomPersonalityCreated(newCharacter);
 
         // Clear the file input

@@ -338,13 +338,13 @@ Update the character definitions in `src/lib/personalities.tsx`:
 
 ## Data Storage
 
-### Session Storage
+### Local Storage
 
-Custom characters are stored in browser session storage:
+Custom characters are stored in browser local storage:
 
-- **Persistence**: Characters persist during browser session
+- **Persistence**: Characters persist across browser sessions and restarts
 - **Cross-page Access**: Available across all pages
-- **Automatic Cleanup**: Cleared when browser tab closes
+- **Manual Cleanup**: Only cleared when user manually clears browser data
 - **JSON Format**: Structured data for easy management
 
 ### Character Data Structure

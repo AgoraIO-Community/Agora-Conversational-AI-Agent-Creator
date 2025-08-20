@@ -85,7 +85,7 @@ function ConversationPageContent() {
     if (personality.startsWith("custom_")) {
       try {
         const customPersonalities = JSON.parse(
-          sessionStorage.getItem("custom_personalities") || "[]"
+          localStorage.getItem("custom_personalities") || "[]"
         );
         const customPersonality = customPersonalities.find(
           (p: any) => p.id === personality
@@ -223,7 +223,7 @@ function ConversationPageContent() {
           if (conversationData.personality.id.startsWith("custom_")) {
             try {
               const customPersonalities = JSON.parse(
-                sessionStorage.getItem("custom_personalities") || "[]"
+                localStorage.getItem("custom_personalities") || "[]"
               );
               customPersonalityData = customPersonalities.find(
                 (p: any) => p.id === conversationData.personality.id

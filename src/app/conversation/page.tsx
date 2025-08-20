@@ -73,33 +73,61 @@ function ConversationPageContent() {
     }
 
     // Parse personality data
-    const personalityData = {
+    let personalityData = {
       id: personality,
-      name:
-        personality === "santa"
-          ? "Santa"
-          : personality === "lawyer"
-          ? "Lawyer"
-          : personality === "doctor"
-          ? "Dr. Judy"
-          : personality === "quizmaster"
-          ? "Quizmaster"
-          : personality === "wellnessCoach"
-          ? "Wellness Coach"
-          : "AI Assistant",
-      description:
-        personality === "santa"
-          ? "Jolly and festive holiday companion"
-          : personality === "lawyer"
-          ? "Professional legal advisor and consultant"
-          : personality === "doctor"
-          ? "Caring medical professional and health advisor"
-          : personality === "quizmaster"
-          ? "Lively quizmaster hosting a 20-question general knowledge quiz"
-          : personality === "wellnessCoach"
-          ? "Positive and encouraging wellness coach"
-          : "Helpful and knowledgeable AI companion",
+      name: "AI Assistant",
+      description: "Helpful and knowledgeable AI companion",
     };
+
+    // Handle custom personalities
+    if (personality.startsWith("custom_")) {
+      try {
+        const customPersonalities = JSON.parse(
+          sessionStorage.getItem("custom_personalities") || "[]"
+        );
+        const customPersonality = customPersonalities.find(
+          (p: any) => p.id === personality
+        );
+        if (customPersonality) {
+          personalityData = {
+            id: personality,
+            name: customPersonality.name,
+            description: customPersonality.description,
+          };
+        }
+      } catch (error) {
+        console.error("Error getting custom personality data:", error);
+      }
+    } else {
+      // Handle built-in personalities
+      personalityData = {
+        id: personality,
+        name:
+          personality === "santa"
+            ? "Santa"
+            : personality === "lawyer"
+            ? "Lawyer"
+            : personality === "doctor"
+            ? "Dr. Judy"
+            : personality === "quizmaster"
+            ? "Quizmaster"
+            : personality === "wellnessCoach"
+            ? "Wellness Coach"
+            : "AI Assistant",
+        description:
+          personality === "santa"
+            ? "Jolly and festive holiday companion"
+            : personality === "lawyer"
+            ? "Professional legal advisor and consultant"
+            : personality === "doctor"
+            ? "Caring medical professional and health advisor"
+            : personality === "quizmaster"
+            ? "Lively quizmaster hosting a 20-question general knowledge quiz"
+            : personality === "wellnessCoach"
+            ? "Positive and encouraging wellness coach"
+            : "Helpful and knowledgeable AI companion",
+      };
+    }
 
     setConversationData({
       channelName,
@@ -176,6 +204,21 @@ function ConversationPageContent() {
         try {
           hasTriggeredAgentJoin.current = true;
           console.log("Triggering conversational AI agent join...");
+          // Get custom personality data if it's a custom personality
+          let customPersonalityData = null;
+          if (conversationData.personality.id.startsWith("custom_")) {
+            try {
+              const customPersonalities = JSON.parse(
+                sessionStorage.getItem("custom_personalities") || "[]"
+              );
+              customPersonalityData = customPersonalities.find(
+                (p: any) => p.id === conversationData.personality.id
+              );
+            } catch (error) {
+              console.error("Error getting custom personality data:", error);
+            }
+          }
+
           const agentResponse = await fetch("/api/join-conversation", {
             method: "POST",
             headers: {
@@ -193,6 +236,7 @@ function ConversationPageContent() {
               existingAvatarToken: JSON.parse(
                 sessionStorage.getItem("conversation_tokens") || "{}"
               ).avatarToken,
+              customPersonalityData,
             }),
           });
 

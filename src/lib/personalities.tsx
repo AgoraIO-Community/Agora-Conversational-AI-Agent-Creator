@@ -10,6 +10,7 @@ export interface Personality {
   greetingMessage: string;
   voiceId: string;
   avatarId: string;
+  isCustom?: boolean;
 }
 
 export const personalities: Record<string, Personality> = {
@@ -105,20 +106,81 @@ export const getPersonalityById = (id: string): Personality | undefined => {
 };
 
 export const getSystemMessage = (id: string): string => {
+  // Check if it's a custom personality stored in sessionStorage
+  if (id.startsWith("custom_")) {
+    try {
+      const customPersonalities = JSON.parse(
+        sessionStorage.getItem("custom_personalities") || "[]"
+      );
+      const customPersonality = customPersonalities.find(
+        (p: any) => p.id === id
+      );
+      return customPersonality?.systemMessage || "";
+    } catch (error) {
+      console.error("Error getting custom personality system message:", error);
+    }
+  }
   return personalities[id]?.systemMessage || "";
 };
 
 export const getGreetingMessage = (id: string): string => {
+  // Check if it's a custom personality stored in sessionStorage
+  if (id.startsWith("custom_")) {
+    try {
+      const customPersonalities = JSON.parse(
+        sessionStorage.getItem("custom_personalities") || "[]"
+      );
+      const customPersonality = customPersonalities.find(
+        (p: any) => p.id === id
+      );
+      return (
+        customPersonality?.greetingMessage || "Hello! How can I help you today?"
+      );
+    } catch (error) {
+      console.error(
+        "Error getting custom personality greeting message:",
+        error
+      );
+    }
+  }
   return (
     personalities[id]?.greetingMessage || "Hello! How can I help you today?"
   );
 };
 
 export const getVoiceId = (id: string): string => {
+  // Check if it's a custom personality stored in sessionStorage
+  if (id.startsWith("custom_")) {
+    try {
+      const customPersonalities = JSON.parse(
+        sessionStorage.getItem("custom_personalities") || "[]"
+      );
+      const customPersonality = customPersonalities.find(
+        (p: any) => p.id === id
+      );
+      return customPersonality?.voiceId || "21m00Tcm4TlvDq8ikWAM";
+    } catch (error) {
+      console.error("Error getting custom personality voice ID:", error);
+    }
+  }
   return personalities[id]?.voiceId || "21m00Tcm4TlvDq8ikWAM"; // Default to Rachel
 };
 
 export const getAvatarId = (id: string): string => {
+  // Check if it's a custom personality stored in sessionStorage
+  if (id.startsWith("custom_")) {
+    try {
+      const customPersonalities = JSON.parse(
+        sessionStorage.getItem("custom_personalities") || "[]"
+      );
+      const customPersonality = customPersonalities.find(
+        (p: any) => p.id === id
+      );
+      return customPersonality?.avatarId || "Alessandra_Chair_Sitting_public";
+    } catch (error) {
+      console.error("Error getting custom personality avatar ID:", error);
+    }
+  }
   return personalities[id]?.avatarId || "Alessandra_Chair_Sitting_public"; // Default
 };
 

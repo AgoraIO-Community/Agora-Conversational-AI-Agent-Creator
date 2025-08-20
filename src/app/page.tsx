@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,9 +10,18 @@ import {
   SelectTrigger,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Loader2, Video, Phone, Mic, Sparkles } from "lucide-react";
+import {
+  Loader2,
+  Video,
+  Phone,
+  Mic,
+  Sparkles,
+  Settings,
+  Trash2,
+} from "lucide-react";
 import Image from "next/image";
 import { getPersonalitiesArray } from "@/lib/personalities";
+import { CustomPersonalityModal } from "@/components/CustomPersonalityModal";
 
 const personalities = getPersonalitiesArray();
 
@@ -21,6 +30,21 @@ export default function Home() {
     useState<string>("assistant");
   const [isAvatarMode, setIsAvatarMode] = useState<boolean>(true);
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [customPersonalities, setCustomPersonalities] = useState<any[]>([]);
+  const [allPersonalities, setAllPersonalities] = useState([...personalities]);
+
+  // Load custom personalities from sessionStorage on component mount
+  useEffect(() => {
+    try {
+      const storedCustomPersonalities = JSON.parse(
+        sessionStorage.getItem("custom_personalities") || "[]"
+      );
+      setCustomPersonalities(storedCustomPersonalities);
+      setAllPersonalities([...personalities, ...storedCustomPersonalities]);
+    } catch (error) {
+      console.error("Error loading custom personalities:", error);
+    }
+  }, []);
 
   const handleJoinConversation = async () => {
     setIsLoading(true);
@@ -72,9 +96,61 @@ export default function Home() {
     }
   };
 
-  const selectedPersonalityData = personalities.find(
+  const selectedPersonalityData = allPersonalities.find(
     (p) => p.id === selectedPersonality
   );
+
+  const handleCustomPersonalityCreated = (customPersonality: any) => {
+    setCustomPersonalities((prev) => [...prev, customPersonality]);
+    setAllPersonalities((prev) => [...prev, customPersonality]);
+    setSelectedPersonality(customPersonality.id);
+
+    // Store custom personality in sessionStorage
+    try {
+      const existingCustomPersonalities = JSON.parse(
+        sessionStorage.getItem("custom_personalities") || "[]"
+      );
+      const updatedCustomPersonalities = [
+        ...existingCustomPersonalities,
+        customPersonality,
+      ];
+      sessionStorage.setItem(
+        "custom_personalities",
+        JSON.stringify(updatedCustomPersonalities)
+      );
+    } catch (error) {
+      console.error("Error storing custom personality:", error);
+    }
+  };
+
+  const handleDeleteCustomPersonality = (personalityId: string) => {
+    // Remove from state
+    setCustomPersonalities((prev) =>
+      prev.filter((p) => p.id !== personalityId)
+    );
+    setAllPersonalities((prev) => prev.filter((p) => p.id !== personalityId));
+
+    // If the deleted personality was selected, switch to assistant
+    if (selectedPersonality === personalityId) {
+      setSelectedPersonality("assistant");
+    }
+
+    // Update sessionStorage
+    try {
+      const existingCustomPersonalities = JSON.parse(
+        sessionStorage.getItem("custom_personalities") || "[]"
+      );
+      const updatedCustomPersonalities = existingCustomPersonalities.filter(
+        (p: any) => p.id !== personalityId
+      );
+      sessionStorage.setItem(
+        "custom_personalities",
+        JSON.stringify(updatedCustomPersonalities)
+      );
+    } catch (error) {
+      console.error("Error removing custom personality:", error);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-900 to-black flex flex-col items-center justify-center p-4">
@@ -121,25 +197,30 @@ export default function Home() {
                 value={selectedPersonality}
                 onValueChange={setSelectedPersonality}
               >
-                <SelectTrigger className="!w-full !h-14 !bg-gray-700/50 !border-gray-600 text-white hover:!bg-gray-700/70 focus:ring-2 focus:ring-cyan-400/50 focus:!border-cyan-400 transition-all duration-200 !px-4 !py-3">
+                <SelectTrigger className="!w-full !h-14 !bg-gray-700/50 !border-gray-600 text-white hover:!bg-gray-700/70 focus:ring-2 focus:ring-cyan-400/50 focus:!border-cyan-400 transition-all duration-200 !px-4 !py-3 !pr-10">
                   <div className="flex items-center gap-3 w-full">
                     <div className="text-cyan-400 flex-shrink-0">
-                      {
-                        personalities.find((p) => p.id === selectedPersonality)
-                          ?.icon
-                      }
+                      {(() => {
+                        const personality = allPersonalities.find(
+                          (p) => p.id === selectedPersonality
+                        );
+                        if (personality?.isCustom) {
+                          return <Settings className="w-5 h-5" />;
+                        }
+                        return personality?.icon;
+                      })()}
                     </div>
-                    <div className="flex-1 text-left">
-                      <div className="font-medium text-white">
+                    <div className="flex-1 text-left min-w-0">
+                      <div className="font-medium text-white truncate">
                         {
-                          personalities.find(
+                          allPersonalities.find(
                             (p) => p.id === selectedPersonality
                           )?.name
                         }
                       </div>
-                      <div className="text-sm text-gray-400">
+                      <div className="text-sm text-gray-400 truncate">
                         {
-                          personalities.find(
+                          allPersonalities.find(
                             (p) => p.id === selectedPersonality
                           )?.description
                         }
@@ -147,30 +228,84 @@ export default function Home() {
                     </div>
                   </div>
                 </SelectTrigger>
-                <SelectContent className="w-full min-w-[280px] bg-gray-800 border-gray-600 shadow-xl p-2">
+                <SelectContent className="w-full min-w-[400px] bg-gray-800 border-gray-600 shadow-xl p-2">
+                  {/* Standard Personalities */}
                   {personalities.map((personality) => (
                     <SelectItem
                       key={personality.id}
                       value={personality.id}
                       className="text-white hover:bg-gray-700/50 focus:bg-gray-700/50 cursor-pointer rounded-md"
                     >
-                      <div className="flex items-center gap-3 !py-3 !px-3">
+                      <div className="flex items-center gap-3 !py-3 !px-3 w-full">
                         <div className="text-cyan-400 flex-shrink-0">
                           {personality.icon}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <div className="font-medium text-white">
+                          <div className="font-medium text-white truncate">
                             {personality.name}
                           </div>
-                          <div className="text-sm text-gray-400">
+                          <div className="text-sm text-gray-400 truncate">
                             {personality.description}
                           </div>
                         </div>
                       </div>
                     </SelectItem>
                   ))}
+
+                  {/* Separator */}
+                  {customPersonalities.length > 0 && (
+                    <div className="px-3 py-2">
+                      <div className="border-t border-gray-600 my-2"></div>
+                      <div className="text-xs text-gray-500 font-medium uppercase tracking-wide">
+                        Custom Characters
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Custom Characters */}
+                  {customPersonalities.map((personality) => (
+                    <div key={personality.id} className="relative group">
+                      <SelectItem
+                        value={personality.id}
+                        className="text-white hover:bg-gray-700/50 focus:bg-gray-700/50 cursor-pointer rounded-md"
+                      >
+                        <div className="flex items-center gap-3 !py-3 !px-3 w-full pr-20">
+                          <div className="text-cyan-400 flex-shrink-0">
+                            <Settings className="w-5 h-5" />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="font-medium text-white truncate">
+                              {personality.name}
+                            </div>
+                            <div className="text-sm text-gray-400 truncate">
+                              {personality.description}
+                            </div>
+                          </div>
+                        </div>
+                      </SelectItem>
+                      <div className="absolute right-10 top-1/3 transform -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity z-10">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-6 w-6 p-0 text-red-400 hover:text-red-300 hover:bg-red-400/10"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            handleDeleteCustomPersonality(personality.id);
+                          }}
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
                 </SelectContent>
               </Select>
+
+              {/* Custom Personality Modal */}
+              <CustomPersonalityModal
+                onPersonalityCreated={handleCustomPersonalityCreated}
+              />
             </div>
 
             {/* Conversation Mode Toggle */}

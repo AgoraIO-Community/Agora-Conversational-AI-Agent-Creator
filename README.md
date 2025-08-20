@@ -5,11 +5,15 @@ Voice-first AI conversations with multiple characters and virtual avatars. Built
 ## Features
 
 - **Voice Activity Monitor**: Real-time animated bars showing audio capture with color gradients
-- **Multiple AI Characters**: Choose from Santa, Lawyer, Doctor, Quiz Master, Wellness Coach, and AI Assistant
+- **Multiple AI Characters**: Choose from Santa, Lawyer, Doctor, Quiz Master, Wellness Coach, Puzzle Master, and AI Assistant
+- **Custom Character Creation**: Create your own AI characters with custom avatars, voices, and personalities
+- **AI-Powered Character Generation**: Generate professional character details using OpenAI GPT-4
+- **20+ Voice Options**: Choose from 20 different ElevenLabs voices with audio previews
 - **Virtual Avatars**: Lifelike HeyGen avatars with synchronized lip movement
 - **Dual Modes**: Virtual Avatar (video + audio) or Voice Only (audio-only) conversations
 - **Responsive Design**: Optimized for both desktop and mobile devices
 - **Real-time AI**: Powered by Agora's Conversational AI with OpenAI GPT-4, ElevenLabs TTS, and HeyGen avatars
+- **Character Management**: Save, delete, and manage custom characters with session persistence
 
 ## Tech Stack
 
@@ -19,9 +23,9 @@ Voice-first AI conversations with multiple characters and virtual avatars. Built
 - **UI Components**: shadcn/ui
 - **Icons**: Lucide React
 - **AI Integration**: Agora Conversational AI API
-- **TTS**: ElevenLabs
+- **TTS**: ElevenLabs (20+ voices)
 - **Avatars**: HeyGen
-- **LLM**: OpenAI GPT-4
+- **LLM**: OpenAI GPT-4 (for character generation)
 
 ## Prerequisites
 
@@ -83,11 +87,32 @@ npm run dev
 
 ## Usage
 
-1. **Select AI Character**: Choose from Santa, Lawyer, Doctor, Quiz Master, Wellness Coach, or AI Assistant
+### Built-in Characters
+
+1. **Select AI Character**: Choose from Santa, Lawyer, Doctor, Quiz Master, Wellness Coach, Puzzle Master, or AI Assistant
 2. **Choose Mode**: Toggle between Virtual Avatar (video + audio) or Voice Only
 3. **Join Conversation**: Click the "Join Conversation" button to start
-4. **Voice Activity**: Watch the animated bars to see your audio being captured
-5. **Interact**: The AI will respond based on the selected character
+
+### Custom Characters
+
+1. **Create Custom Character**: Click "Create Custom Character" button
+2. **AI Generation**: Use the AI button to generate character details automatically
+3. **Manual Setup**: Or manually configure:
+   - **Character Name**: Enter a name for your character
+   - **Description**: Brief description (max 80 characters)
+   - **Avatar**: Choose from 30+ available avatars
+   - **Voice**: Select from 20+ ElevenLabs voices with audio previews
+   - **System Message**: Define character behavior and personality
+   - **Greeting Message**: Initial message when conversation starts
+4. **Save Character**: Click "Create Character" to save
+5. **Use Character**: Select your custom character from the dropdown
+6. **Manage Characters**: Hover over custom characters to delete them
+
+### Voice Activity
+
+- Watch the animated bars to see your audio being captured
+- The AI will respond based on the selected character
+- Real-time voice activity monitoring with color gradients
 
 ## Project Structure
 
@@ -99,15 +124,19 @@ src/
 │   │   │   └── route.ts          # Token and channel generation
 │   │   ├── join-conversation/
 │   │   │   └── route.ts          # AI agent creation
-│   │   └── leave-agent/
-│   │       └── route.ts          # Agent cleanup
+│   │   ├── leave-agent/
+│   │   │   └── route.ts          # Agent cleanup
+│   │   └── generate-personality/
+│   │       └── route.ts          # AI character generation
 │   ├── conversation/
 │   │   └── page.tsx              # Active conversation interface
 │   ├── globals.css               # Global styles
 │   ├── layout.tsx                # Root layout
 │   └── page.tsx                  # Character selection interface
 ├── components/
-│   └── ui/                       # shadcn/ui components
+│   ├── ui/                       # shadcn/ui components
+│   ├── CustomPersonalityModal.tsx # Custom character creation modal
+│   └── VoiceSelector.tsx         # Voice selection component
 ├── hooks/
 │   └── useAgoraCall.ts           # Agora RTC hook
 └── lib/
@@ -125,7 +154,7 @@ Generates tokens and channel for initial conversation setup.
 
 ```json
 {
-  "personality": "santa|lawyer|doctor|quizmaster|wellnessCoach|assistant",
+  "personality": "santa|lawyer|doctor|quizmaster|wellnessCoach|puzzleMaster|assistant|custom_1234567890",
   "isAvatarMode": true|false
 }
 ```
@@ -137,7 +166,9 @@ Generates tokens and channel for initial conversation setup.
   "success": true,
   "channelName": "conversation_1234567890_abc123",
   "uid": 1000,
-  "token": "agora_token_here",
+  "userToken": "agora_token_here",
+  "agentToken": "agora_token_here",
+  "avatarToken": "agora_token_here",
   "personality": {
     "id": "santa"
   },
@@ -153,11 +184,47 @@ Creates the AI agent for an existing conversation.
 
 ```json
 {
-  "personality": "santa|lawyer|doctor|quizmaster|wellnessCoach|assistant",
+  "personality": "santa|lawyer|doctor|quizmaster|wellnessCoach|puzzleMaster|assistant|custom_1234567890",
   "isAvatarMode": true|false,
   "existingChannel": "conversation_1234567890_abc123",
   "existingUid": 1000,
-  "existingToken": "agora_token_here"
+  "existingUserToken": "agora_token_here",
+  "existingAgentToken": "agora_token_here",
+  "existingAvatarToken": "agora_token_here",
+  "customPersonalityData": {
+    "name": "IT Professional",
+    "description": "Expert IT professional...",
+    "systemMessage": "You are an IT professional...",
+    "greetingMessage": "Hello! I'm your IT...",
+    "voiceId": "21m00Tcm4TlvDq8ikWAM",
+    "avatarId": "Bryan_IT_Sitting_public"
+  }
+}
+```
+
+### POST /api/generate-personality
+
+Generates character details using OpenAI GPT-4.
+
+**Request Body:**
+
+```json
+{
+  "personalityType": "creative and engaging"
+}
+```
+
+**Response:**
+
+```json
+{
+  "success": true,
+  "personality": {
+    "name": "IT Professional",
+    "description": "Expert IT professional helping with technical support",
+    "systemMessage": "You are an IT professional...",
+    "greetingMessage": "Hello! I'm your IT..."
+  }
 }
 ```
 
@@ -175,41 +242,125 @@ Stops the AI agent when leaving the conversation.
 
 ## Characters
 
-### Available Characters
+### Built-in Characters
 
 - **Santa**: Jolly and festive holiday companion
 - **Lawyer**: Professional legal advisor and consultant
 - **Doctor**: Caring medical professional and health advisor
 - **Quiz Master**: Lively quizmaster hosting a 20-question general knowledge quiz
 - **Wellness Coach**: Positive and encouraging wellness coach
+- **Puzzle Master**: Clever and engaging logic puzzle challenger
 - **AI Assistant**: Helpful and knowledgeable AI companion
+
+### Custom Characters
+
+Users can create unlimited custom characters with:
+
+- **Professional Focus**: IT Professional, Language Tutor, Fitness Coach, etc.
+- **Custom Avatars**: Choose from 30+ HeyGen avatars
+- **Voice Selection**: 20+ ElevenLabs voices with audio previews
+- **AI Generation**: Automatic character detail generation
+- **Session Persistence**: Characters saved in browser session
 
 ### Character Configuration
 
 Each character has:
 
-- **System Message**: Defines personality and behavior
+- **System Message**: Defines character behavior and personality
 - **Greeting Message**: Initial message when joining
 - **Voice ID**: ElevenLabs voice for TTS
 - **Avatar ID**: HeyGen avatar for video mode
 - **Icon**: Lucide React icon for UI
+- **Description**: Brief character description (max 80 characters)
+
+## Voice Options
+
+### Available Voices (20+)
+
+- **Rachel**: Young American female
+- **Drew**: Middle-aged American male
+- **Clyde**: Middle-aged American male
+- **Paul**: Middle-aged American male
+- **Aria**: Middle-aged American female
+- **Domi**: Young American female
+- **Dave**: Young British male
+- **Roger**: Middle-aged American male
+- **Fin**: Old Irish male
+- **Sarah**: Young American female
+- **Antoni**: Young American male (well-rounded)
+- **Laura**: Young American female (sassy)
+- **Thomas**: Young American male (meditative)
+- **Charlie**: Young Australian male (energetic)
+- **George**: Middle-aged British male (mature)
+- **Emily**: Young American female (calm)
+- **Elli**: Young American female (emotional)
+- **Callum**: Middle-aged male (gravelly)
+- **Patrick**: Middle-aged American male (shouty)
+- **River**: Middle-aged neutral (calm)
+
+### Voice Features
+
+- **Audio Previews**: Click to hear voice samples
+- **Character Labels**: Age, gender, accent information
+- **Professional Descriptions**: Use case and style information
+- **Multi-language Support**: Some voices support multiple languages
 
 ## Customization
 
-### Adding New Characters
+### Creating Custom Characters
 
-1. Update the `personalities` object in `src/lib/personalities.tsx`
-2. Add system message, greeting, voice ID, and avatar ID
-3. Import and add the character's icon
+1. Click "Create Custom Character" button
+2. Use AI generation or manually configure:
+   - Character name and description
+   - Avatar selection from 30+ options
+   - Voice selection with audio previews
+   - System message for behavior
+   - Greeting message for initial interaction
+3. Save and use your custom character
 
-### Modifying Voice/Avatar Settings
+### AI Character Generation
+
+The app uses OpenAI GPT-4 to generate:
+
+- **Professional Character Names**: IT Professional, Language Tutor, etc.
+- **Descriptions**: Concise character descriptions (max 80 characters)
+- **System Messages**: Detailed behavior and personality definitions
+- **Greeting Messages**: Engaging conversation starters
+
+### Modifying Built-in Characters
 
 Update the character definitions in `src/lib/personalities.tsx`:
 
 - **Voice IDs**: ElevenLabs voice identifiers
 - **Avatar IDs**: HeyGen avatar identifiers
-- **System Messages**: Personality and behavior definitions
+- **System Messages**: Character and behavior definitions
 - **Greeting Messages**: Initial conversation starters
+
+## Data Storage
+
+### Session Storage
+
+Custom characters are stored in browser session storage:
+
+- **Persistence**: Characters persist during browser session
+- **Cross-page Access**: Available across all pages
+- **Automatic Cleanup**: Cleared when browser tab closes
+- **JSON Format**: Structured data for easy management
+
+### Character Data Structure
+
+```json
+{
+  "id": "custom_1703123456789",
+  "name": "IT Professional",
+  "description": "Expert IT professional helping with technical support",
+  "systemMessage": "You are an IT professional...",
+  "greetingMessage": "Hello! I'm your IT...",
+  "voiceId": "21m00Tcm4TlvDq8ikWAM",
+  "avatarId": "Bryan_IT_Sitting_public",
+  "isCustom": true
+}
+```
 
 ## Deployment
 
@@ -241,9 +392,11 @@ The app can be deployed to any platform that supports Next.js:
 
 1. **"Missing Agora configuration"**: Ensure all environment variables are set
 2. **"Failed to join conversation"**: Check your Agora credentials and API keys
-3. **Avatar not showing**: Verify your HeyGen API key and avatar ID
-4. **No audio**: Check ElevenLabs API key and voice ID
-5. **Voice activity bars not moving**: Check microphone permissions
+3. **"Custom character data is required"**: Ensure custom characters have all required fields
+4. **Avatar not showing**: Verify your HeyGen API key and avatar ID
+5. **No audio**: Check ElevenLabs API key and voice ID
+6. **Voice activity bars not moving**: Check microphone permissions
+7. **AI generation not working**: Verify OpenAI API key and quota
 
 ### Debug Mode
 

@@ -17,6 +17,7 @@ export async function POST(request: NextRequest) {
       existingUserToken,
       existingAgentToken,
       existingAvatarToken,
+      customPersonalityData,
     } = await request.json();
 
     console.log("Received request:", {
@@ -30,7 +31,36 @@ export async function POST(request: NextRequest) {
     });
 
     // Validate inputs
-    if (!personality || !getSystemMessage(personality)) {
+    let systemMessage = "";
+    let greetingMessage = "";
+    let voiceId = "";
+    let avatarId = "";
+
+    if (personality.startsWith("custom_")) {
+      // Handle custom personality
+      if (!customPersonalityData) {
+        console.log(
+          "Custom personality selected but no data provided:",
+          personality
+        );
+        return NextResponse.json(
+          { error: "Custom personality data is required" },
+          { status: 400 }
+        );
+      }
+      systemMessage = customPersonalityData.systemMessage;
+      greetingMessage = customPersonalityData.greetingMessage;
+      voiceId = customPersonalityData.voiceId;
+      avatarId = customPersonalityData.avatarId;
+    } else {
+      // Handle built-in personality
+      systemMessage = getSystemMessage(personality);
+      greetingMessage = getGreetingMessage(personality);
+      voiceId = getVoiceId(personality);
+      avatarId = getAvatarId(personality);
+    }
+
+    if (!systemMessage) {
       console.log("Invalid personality:", personality);
       return NextResponse.json(
         { error: "Invalid personality selected" },
@@ -116,13 +146,13 @@ export async function POST(request: NextRequest) {
           system_messages: [
             {
               role: "system",
-              content: getSystemMessage(personality),
+              content: systemMessage,
             },
           ],
           max_history: 32,
           input_modalities: ["text"],
           output_modalities: ["text"],
-          greeting_message: getGreetingMessage(personality),
+          greeting_message: greetingMessage,
           failure_message:
             "I'm having trouble processing that. Could you please try again?",
           params: {
@@ -139,7 +169,7 @@ export async function POST(request: NextRequest) {
             model_id: "eleven_flash_v2_5",
             sample_rate: 24000,
             speed: 1.0,
-            voice_id: getVoiceId(personality),
+            voice_id: voiceId,
           },
         },
         asr: {
@@ -151,8 +181,6 @@ export async function POST(request: NextRequest) {
 
     // Add avatar configuration if avatar mode is enabled
     if (isAvatarMode) {
-      const avatarId = getAvatarId(personality);
-
       payload.properties.avatar = {
         vendor: "heygen",
         enable: true,

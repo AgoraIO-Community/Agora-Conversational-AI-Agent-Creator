@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,6 +18,8 @@ import {
   Sparkles,
   Settings,
   Trash2,
+  Download,
+  Upload,
 } from "lucide-react";
 import Image from "next/image";
 import { getPersonalitiesArray } from "@/lib/personalities";
@@ -32,6 +34,7 @@ export default function Home() {
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [customPersonalities, setCustomPersonalities] = useState<any[]>([]);
   const [allPersonalities, setAllPersonalities] = useState([...personalities]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Load custom personalities from sessionStorage on component mount
   useEffect(() => {
@@ -152,6 +155,121 @@ export default function Home() {
     }
   };
 
+  const handleExportCustomPersonality = (personality: any) => {
+    try {
+      // Create a clean export object without internal properties
+      const exportData = {
+        name: personality.name,
+        description: personality.description,
+        systemMessage: personality.systemMessage,
+        greetingMessage: personality.greetingMessage,
+        voiceId: personality.voiceId,
+        avatarId: personality.avatarId,
+        exportedAt: new Date().toISOString(),
+        version: "1.0",
+      };
+
+      // Create and download the file
+      const blob = new Blob([JSON.stringify(exportData, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${personality.name
+        .replace(/[^a-z0-9]/gi, "_")
+        .toLowerCase()}_character.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      // Show success message
+      console.log(`Character "${personality.name}" exported successfully!`);
+    } catch (error) {
+      console.error("Error exporting character:", error);
+      alert("Failed to export character. Please try again.");
+    }
+  };
+
+  const handleImportCustomPersonality = (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = event.target.files?.[0];
+    if (!file) {
+      console.log("No file selected");
+      return;
+    }
+
+    console.log("Importing file:", file.name);
+    console.log("File size:", file.size);
+    console.log("File type:", file.type);
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      console.log("FileReader onload triggered");
+      try {
+        const fileContent = e.target?.result as string;
+        console.log("File content length:", fileContent.length);
+        console.log("File content preview:", fileContent.substring(0, 200));
+
+        const importData = JSON.parse(fileContent);
+        console.log("Parsed import data:", importData);
+
+        // Validate the imported data
+        if (
+          !importData.name ||
+          !importData.systemMessage ||
+          !importData.greetingMessage ||
+          !importData.voiceId ||
+          !importData.avatarId
+        ) {
+          console.log("Validation failed - missing fields:", {
+            hasName: !!importData.name,
+            hasSystemMessage: !!importData.systemMessage,
+            hasGreetingMessage: !!importData.greetingMessage,
+            hasVoiceId: !!importData.voiceId,
+            hasAvatarId: !!importData.avatarId,
+          });
+          alert("Invalid character file. Missing required fields.");
+          return;
+        }
+
+        // Create new character with unique ID
+        const newCharacter = {
+          id: `custom_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+          name: importData.name,
+          description: importData.description || "Imported character",
+          systemMessage: importData.systemMessage,
+          greetingMessage: importData.greetingMessage,
+          voiceId: importData.voiceId,
+          avatarId: importData.avatarId,
+          isCustom: true,
+        };
+
+        console.log("Created new character:", newCharacter);
+
+        // Add to state and sessionStorage
+        handleCustomPersonalityCreated(newCharacter);
+
+        // Clear the file input
+        event.target.value = "";
+
+        // Character imported successfully - no alert needed
+      } catch (error) {
+        console.error("Error importing character:", error);
+        alert("Failed to import character. Please check the file format.");
+      }
+    };
+
+    reader.onerror = () => {
+      console.error("Error reading file");
+      alert("Failed to read the file. Please try again.");
+    };
+
+    reader.readAsText(file);
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-900 to-black flex flex-col items-center justify-center p-4">
       <div className="w-full max-w-md space-y-8">
@@ -269,7 +387,7 @@ export default function Home() {
                         value={personality.id}
                         className="text-white hover:bg-gray-700/50 focus:bg-gray-700/50 cursor-pointer rounded-md"
                       >
-                        <div className="flex items-center gap-3 !py-3 !px-3 w-full pr-20">
+                        <div className="flex items-center gap-3 !py-3 !px-3 w-full pr-24">
                           <div className="text-cyan-400 flex-shrink-0">
                             <Settings className="w-5 h-5" />
                           </div>
@@ -283,7 +401,20 @@ export default function Home() {
                           </div>
                         </div>
                       </SelectItem>
-                      <div className="absolute right-10 top-1/3 transform -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity z-10">
+                      <div className="absolute right-10 top-1/3 transform -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity z-10 flex gap-1">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-6 w-6 p-0 text-blue-400 hover:text-blue-300 hover:bg-blue-400/10"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            handleExportCustomPersonality(personality);
+                          }}
+                          title="Export character"
+                        >
+                          <Download className="w-3 h-3" />
+                        </Button>
                         <Button
                           size="sm"
                           variant="ghost"
@@ -293,14 +424,57 @@ export default function Home() {
                             e.stopPropagation();
                             handleDeleteCustomPersonality(personality.id);
                           }}
+                          title="Delete character"
                         >
                           <Trash2 className="w-3 h-3" />
                         </Button>
                       </div>
                     </div>
                   ))}
+
+                  {/* Separator before import option */}
+                  <div className="px-3 py-2">
+                    <div className="border-t border-gray-600 my-2"></div>
+                  </div>
+
+                  {/* Import Character Option */}
+                  <div className="px-3 py-2">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="w-full justify-start text-gray-400 hover:text-gray-300 hover:bg-gray-700/50"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        // Close the select dropdown first
+                        const selectTrigger = document.querySelector(
+                          "[data-radix-select-trigger]"
+                        ) as HTMLElement;
+                        if (selectTrigger) {
+                          selectTrigger.click();
+                        }
+                        // Then trigger file input after a small delay
+                        setTimeout(() => {
+                          fileInputRef.current?.click();
+                        }, 100);
+                      }}
+                    >
+                      <Upload className="w-4 h-4 mr-2" />
+                      Import Character
+                    </Button>
+                  </div>
                 </SelectContent>
               </Select>
+
+              {/* Hidden file input outside the Select component */}
+              <input
+                type="file"
+                accept=".json"
+                onChange={handleImportCustomPersonality}
+                className="hidden"
+                id="import-character-input"
+                ref={fileInputRef}
+              />
 
               {/* Custom Personality Modal */}
               <CustomPersonalityModal

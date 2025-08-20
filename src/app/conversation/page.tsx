@@ -208,16 +208,16 @@ function ConversationPageContent() {
           console.log("User connected, waiting for audio track to be ready...");
           setIsAgentJoining(true);
           await new Promise((resolve) => setTimeout(resolve, 2000)); // 2 second delay
-          
+
           // Additional check to ensure we have a local audio track
           if (!localAudioTrack) {
             console.log("No local audio track available, waiting...");
             await new Promise((resolve) => setTimeout(resolve, 1000)); // Additional 1 second
           }
-          
+
           hasTriggeredAgentJoin.current = true;
           console.log("Triggering conversational AI agent join...");
-          
+
           // Get custom personality data if it's a custom personality
           let customPersonalityData = null;
           if (conversationData.personality.id.startsWith("custom_")) {
@@ -269,7 +269,7 @@ function ConversationPageContent() {
                   : null
               );
             }
-            
+
             // Mark agent as ready
             setIsAgentReady(true);
             console.log("AI agent is ready and listening!");
@@ -447,12 +447,12 @@ function ConversationPageContent() {
               {conversationData?.personality.name}
             </div>
             <div className="text-sm text-gray-400">
-              {isConnected 
-                ? isAgentJoining 
-                  ? "AI Agent joining..." 
-                  : isAgentReady 
-                    ? "AI Agent ready" 
-                    : "Connected, waiting for AI..."
+              {isConnected
+                ? isAgentJoining
+                  ? "AI Agent joining..."
+                  : isAgentReady
+                  ? "AI Agent ready"
+                  : "Connected, waiting for AI..."
                 : "Connecting..."}
             </div>
           </div>
@@ -587,20 +587,22 @@ function ConversationPageContent() {
               </div>
             )}
             <div className="text-gray-400">
-              {isConnected
-                ? isAgentJoining
-                  ? (
-                    <div className="flex items-center gap-2 justify-center">
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      AI Agent joining...
-                    </div>
-                  )
-                  : isAgentReady
-                    ? "AI Agent ready and listening"
-                    : remoteUsers.length > 0
-                    ? "Connected to AI Avatar"
-                    : "Waiting for AI Avatar to join..."
-                : "Connecting..."}
+              {isConnected ? (
+                isAgentJoining ? (
+                  <div className="flex items-center gap-2 justify-center">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    AI Agent joining...
+                  </div>
+                ) : isAgentReady ? (
+                  "AI Agent ready and listening"
+                ) : remoteUsers.length > 0 ? (
+                  "Connected to AI Avatar"
+                ) : (
+                  "Waiting for AI Avatar to join..."
+                )
+              ) : (
+                "Connecting..."
+              )}
             </div>
           </div>
         ) : (
@@ -618,18 +620,20 @@ function ConversationPageContent() {
               </p>
             </div>
             <div className="text-gray-400">
-              {isConnected
-                ? isAgentJoining
-                  ? (
-                    <div className="flex items-center gap-2 justify-center">
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      AI Agent joining...
-                    </div>
-                  )
-                  : isAgentReady
-                    ? "AI Agent ready and listening"
-                    : "Connected, waiting for AI..."
-                : "Connecting..."}
+              {isConnected ? (
+                isAgentJoining ? (
+                  <div className="flex items-center gap-2 justify-center">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    AI Agent joining...
+                  </div>
+                ) : isAgentReady ? (
+                  "AI Agent ready and listening"
+                ) : (
+                  "Connected, waiting for AI..."
+                )
+              ) : (
+                "Connecting..."
+              )}
             </div>
             {/* Debug info for audio track */}
             {isConnected && !conversationData?.isAvatarMode && (

@@ -29,6 +29,8 @@ function ConversationPageContent() {
   const [error, setError] = useState<string | null>(null);
   const [audioLevel, setAudioLevel] = useState(0);
   const [isLeaving, setIsLeaving] = useState(false);
+  const [isAgentJoining, setIsAgentJoining] = useState(false);
+  const [isAgentReady, setIsAgentReady] = useState(false);
   const remoteVideoRef = useRef<HTMLDivElement>(null);
   const hasAttemptedJoin = useRef(false);
   const hasTriggeredAgentJoin = useRef(false);
@@ -202,8 +204,20 @@ function ConversationPageContent() {
     if (isConnected && conversationData && !hasTriggeredAgentJoin.current) {
       const triggerAgentJoin = async () => {
         try {
+          // Add a delay to ensure user's audio track is fully published and ready
+          console.log("User connected, waiting for audio track to be ready...");
+          setIsAgentJoining(true);
+          await new Promise((resolve) => setTimeout(resolve, 2000)); // 2 second delay
+          
+          // Additional check to ensure we have a local audio track
+          if (!localAudioTrack) {
+            console.log("No local audio track available, waiting...");
+            await new Promise((resolve) => setTimeout(resolve, 1000)); // Additional 1 second
+          }
+          
           hasTriggeredAgentJoin.current = true;
           console.log("Triggering conversational AI agent join...");
+          
           // Get custom personality data if it's a custom personality
           let customPersonalityData = null;
           if (conversationData.personality.id.startsWith("custom_")) {
@@ -255,6 +269,10 @@ function ConversationPageContent() {
                   : null
               );
             }
+            
+            // Mark agent as ready
+            setIsAgentReady(true);
+            console.log("AI agent is ready and listening!");
           } else {
             console.error(
               "Failed to trigger AI agent join:",
@@ -263,12 +281,14 @@ function ConversationPageContent() {
           }
         } catch (agentError) {
           console.error("Error triggering AI agent join:", agentError);
+        } finally {
+          setIsAgentJoining(false);
         }
       };
 
       triggerAgentJoin();
     }
-  }, [isConnected, conversationData]);
+  }, [isConnected, conversationData, localAudioTrack]);
 
   // Handle remote video display
   useEffect(() => {
@@ -427,7 +447,13 @@ function ConversationPageContent() {
               {conversationData?.personality.name}
             </div>
             <div className="text-sm text-gray-400">
-              {isConnected ? "Connected" : "Connecting..."}
+              {isConnected 
+                ? isAgentJoining 
+                  ? "AI Agent joining..." 
+                  : isAgentReady 
+                    ? "AI Agent ready" 
+                    : "Connected, waiting for AI..."
+                : "Connecting..."}
             </div>
           </div>
         </div>
@@ -562,9 +588,18 @@ function ConversationPageContent() {
             )}
             <div className="text-gray-400">
               {isConnected
-                ? remoteUsers.length > 0
-                  ? "Connected to AI Avatar"
-                  : "Waiting for AI Avatar to join..."
+                ? isAgentJoining
+                  ? (
+                    <div className="flex items-center gap-2 justify-center">
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      AI Agent joining...
+                    </div>
+                  )
+                  : isAgentReady
+                    ? "AI Agent ready and listening"
+                    : remoteUsers.length > 0
+                    ? "Connected to AI Avatar"
+                    : "Waiting for AI Avatar to join..."
                 : "Connecting..."}
             </div>
           </div>
@@ -584,9 +619,16 @@ function ConversationPageContent() {
             </div>
             <div className="text-gray-400">
               {isConnected
-                ? remoteUsers.length > 0
-                  ? "Connected to AI Assistant"
-                  : "Waiting for AI Assistant to join..."
+                ? isAgentJoining
+                  ? (
+                    <div className="flex items-center gap-2 justify-center">
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      AI Agent joining...
+                    </div>
+                  )
+                  : isAgentReady
+                    ? "AI Agent ready and listening"
+                    : "Connected, waiting for AI..."
                 : "Connecting..."}
             </div>
             {/* Debug info for audio track */}

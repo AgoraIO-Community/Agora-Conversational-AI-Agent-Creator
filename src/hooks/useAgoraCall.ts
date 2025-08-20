@@ -18,7 +18,7 @@ interface IAgoraRTCClient {
     channel: string,
     token: string,
     uid: number
-  ) => Promise<void>;
+  ) => Promise<string | number>;
   leave: () => Promise<void>;
   publish: (track: any) => Promise<void>;
   unpublish: (track: any) => Promise<void>;
@@ -44,6 +44,7 @@ interface ILocalAudioTrack {
   play: (element: HTMLElement) => void;
   close: () => void;
   setEnabled: (enabled: boolean) => void;
+  enabled: boolean;
 }
 
 interface AgoraRTC {
@@ -133,7 +134,9 @@ export function useAgoraCall({
           "user-published",
           async (user: IAgoraRTCRemoteUser, mediaType: "audio" | "video") => {
             console.log(`User ${user.uid} published ${mediaType}`);
-            await client.subscribe(user, mediaType);
+            if (client) {
+              await client.subscribe(user, mediaType);
+            }
 
             setRemoteUsers((prev) => {
               const existing = prev.find((u) => u.uid === user.uid);
@@ -188,15 +191,15 @@ export function useAgoraCall({
           console.log(`User ${user.uid} joined the channel`);
         });
 
-        client.on("exception", (event) => {
+        client.on("exception", (event: any) => {
           console.log("Agora client exception:", event);
         });
 
-        client.on("error", (error) => {
+        client.on("error", (error: any) => {
           console.error("Agora client error:", error);
         });
 
-        client.on("connection-state-change", (curState, prevState) => {
+        client.on("connection-state-change", (curState: string, prevState: string) => {
           console.log(
             `Connection state changed from ${prevState} to ${curState}`
           );
@@ -278,9 +281,25 @@ export function useAgoraCall({
         const AgoraRTC = await loadAgoraSDK();
         const audioTrack = await AgoraRTC.createMicrophoneAudioTrack();
         console.log("Audio track created, publishing to channel...");
+        
+        // Ensure audio track is enabled before publishing
+        audioTrack.setEnabled(true);
+        
+        // Publish the audio track
         await client.publish(audioTrack);
         localAudioTrackRef.current = audioTrack;
         console.log("Local audio track published successfully");
+
+        // Add a small delay to ensure the track is fully published
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        
+        // Verify the track is enabled and working
+        if (audioTrack.enabled) {
+          console.log("Audio track is enabled and ready");
+        } else {
+          console.warn("Audio track is not enabled, enabling it...");
+          audioTrack.setEnabled(true);
+        }
 
         if (isAvatarMode) {
           console.log(
@@ -293,7 +312,8 @@ export function useAgoraCall({
         }
       } catch (audioError) {
         console.error("Error creating/publishing audio track:", audioError);
-        // Don't fail the entire connection if audio fails
+        // Don't fail the entire connection if audio fails, but log it
+        setError("Warning: Audio track could not be published. The AI may not hear you.");
       }
     } catch (err) {
       console.error("Error joining channel:", err);

@@ -288,7 +288,7 @@ function ConversationPageContent() {
 
       triggerAgentJoin();
     }
-  }, [isConnected, conversationData, localAudioTrack]);
+  }, [isConnected, conversationData]);
 
   // Handle remote video display
   useEffect(() => {

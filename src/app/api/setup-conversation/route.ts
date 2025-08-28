@@ -3,7 +3,7 @@ import { RtcTokenBuilder, RtcRole } from "agora-token";
 
 export async function POST(request: NextRequest) {
   try {
-    const { personality, isAvatarMode } = await request.json();
+    const { personality, isAvatarMode, language = "en" } = await request.json();
 
     if (!personality) {
       return NextResponse.json(
@@ -73,6 +73,7 @@ export async function POST(request: NextRequest) {
       avatarToken,
       personality: { id: personality },
       isAvatarMode,
+      language,
     });
   } catch (error) {
     console.error("Error setting up conversation:", error);

@@ -24,16 +24,19 @@ import {
 import Image from "next/image";
 import { getPersonalitiesArray } from "@/lib/personalities";
 import { CustomPersonalityModal } from "@/components/CustomPersonalityModal";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { LanguageSelector } from "@/components/LanguageSelector";
 
-const personalities = getPersonalitiesArray();
+const basePersonalities = getPersonalitiesArray();
 
 export default function Home() {
+  const { t, language } = useLanguage();
   const [selectedPersonality, setSelectedPersonality] =
     useState<string>("assistant");
   const [isAvatarMode, setIsAvatarMode] = useState<boolean>(true);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [customPersonalities, setCustomPersonalities] = useState<any[]>([]);
-  const [allPersonalities, setAllPersonalities] = useState([...personalities]);
+  const [allPersonalities, setAllPersonalities] = useState<any[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Load custom personalities from localStorage on component mount
@@ -43,11 +46,23 @@ export default function Home() {
         localStorage.getItem("custom_personalities") || "[]"
       );
       setCustomPersonalities(storedCustomPersonalities);
-      setAllPersonalities([...personalities, ...storedCustomPersonalities]);
+
+      // Create translated personalities
+      const translatedPersonalities = basePersonalities.map((personality) => ({
+        ...personality,
+        name: t(personality.id) || personality.name,
+        description:
+          t(`${personality.id}.description`) || personality.description,
+      }));
+
+      setAllPersonalities([
+        ...translatedPersonalities,
+        ...storedCustomPersonalities,
+      ]);
     } catch (error) {
       console.error("Error loading custom personalities:", error);
     }
-  }, []);
+  }, [t]);
 
   const handleJoinConversation = async () => {
     setIsLoading(true);
@@ -61,6 +76,7 @@ export default function Home() {
         body: JSON.stringify({
           personality: selectedPersonality,
           isAvatarMode,
+          language: language,
         }),
       });
 
@@ -88,12 +104,13 @@ export default function Home() {
         token: data.userToken,
         personality: selectedPersonality,
         avatarMode: isAvatarMode.toString(),
+        language: language,
       });
 
       window.location.href = `/conversation?${params.toString()}`;
     } catch (error) {
       console.error("Error joining conversation:", error);
-      alert("Failed to join conversation. Please try again.");
+      alert(t("failed.join.conversation"));
     } finally {
       setIsLoading(false);
     }
@@ -271,7 +288,11 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 to-black flex flex-col items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 to-black flex flex-col items-center justify-center p-4 relative">
+      {/* Language Selector in top right */}
+      <div className="absolute top-4 right-4">
+        <LanguageSelector />
+      </div>
       <div className="w-full max-w-md space-y-8">
         {/* Header with Agora Logo */}
         <div className="text-center mb-8">
@@ -297,19 +318,18 @@ export default function Home() {
                   <Sparkles className="w-4 h-4 text-cyan-400" />
                 </div>
                 <h2 className="text-xl font-bold text-white">
-                  Conversational AI
+                  {t("conversational.ai")}
                 </h2>
               </div>
               <p className="text-gray-300 text-sm">
-                Voice-first AI conversations with multiple characters and
-                virtual avatars.
+                {t("voice.first.description")}
               </p>
             </div>
 
             {/* Character Selection */}
             <div className="space-y-3">
               <label className="text-sm font-medium text-gray-300">
-                Choose AI Character
+                {t("choose.ai.character")}
               </label>
               <Select
                 value={selectedPersonality}
@@ -348,34 +368,36 @@ export default function Home() {
                 </SelectTrigger>
                 <SelectContent className="w-full min-w-[400px] bg-gray-800 border-gray-600 shadow-xl p-2">
                   {/* Standard Personalities */}
-                  {personalities.map((personality) => (
-                    <SelectItem
-                      key={personality.id}
-                      value={personality.id}
-                      className="text-white hover:bg-gray-700/50 focus:bg-gray-700/50 cursor-pointer rounded-md"
-                    >
-                      <div className="flex items-center gap-3 !py-3 !px-3 w-full">
-                        <div className="text-cyan-400 flex-shrink-0">
-                          {personality.icon}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="font-medium text-white truncate">
-                            {personality.name}
+                  {allPersonalities
+                    .filter((p) => !p.isCustom)
+                    .map((personality) => (
+                      <SelectItem
+                        key={personality.id}
+                        value={personality.id}
+                        className="text-white hover:bg-gray-700/50 focus:bg-gray-700/50 cursor-pointer rounded-md"
+                      >
+                        <div className="flex items-center gap-3 !py-3 !px-3 w-full">
+                          <div className="text-cyan-400 flex-shrink-0">
+                            {personality.icon}
                           </div>
-                          <div className="text-sm text-gray-400 truncate">
-                            {personality.description}
+                          <div className="min-w-0 flex-1">
+                            <div className="font-medium text-white truncate">
+                              {personality.name}
+                            </div>
+                            <div className="text-sm text-gray-400 truncate">
+                              {personality.description}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    </SelectItem>
-                  ))}
+                      </SelectItem>
+                    ))}
 
                   {/* Separator */}
                   {customPersonalities.length > 0 && (
                     <div className="px-3 py-2">
                       <div className="border-t border-gray-600 my-2"></div>
                       <div className="text-xs text-gray-500 font-medium uppercase tracking-wide">
-                        Custom Characters
+                        {t("custom.characters")}
                       </div>
                     </div>
                   )}
@@ -411,7 +433,7 @@ export default function Home() {
                             e.stopPropagation();
                             handleExportCustomPersonality(personality);
                           }}
-                          title="Export character"
+                          title={t("export.character")}
                         >
                           <Download className="w-3 h-3" />
                         </Button>
@@ -424,7 +446,7 @@ export default function Home() {
                             e.stopPropagation();
                             handleDeleteCustomPersonality(personality.id);
                           }}
-                          title="Delete character"
+                          title={t("delete.character")}
                         >
                           <Trash2 className="w-3 h-3" />
                         </Button>
@@ -460,7 +482,7 @@ export default function Home() {
                       }}
                     >
                       <Upload className="w-4 h-4 mr-2" />
-                      Import Character
+                      {t("import.character")}
                     </Button>
                   </div>
                 </SelectContent>
@@ -485,7 +507,7 @@ export default function Home() {
             {/* Conversation Mode Toggle */}
             <div className="space-y-3">
               <label className="text-sm font-medium text-gray-300">
-                {isAvatarMode ? "Virtual Avatar" : "Voice Only"}
+                {isAvatarMode ? t("virtual.avatar") : t("voice.only")}
               </label>
               <div className="flex items-center justify-between p-4 bg-gray-700/30 rounded-lg">
                 <div className="flex items-center gap-3">
@@ -503,8 +525,8 @@ export default function Home() {
                   <div>
                     <div className="text-sm text-gray-400">
                       {isAvatarMode
-                        ? "See and interact with AI avatar"
-                        : "Audio conversation only"}
+                        ? t("see.interact.avatar")
+                        : t("audio.conversation.only")}
                     </div>
                   </div>
                 </div>
@@ -529,12 +551,12 @@ export default function Home() {
               {isLoading ? (
                 <>
                   <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                  Joining...
+                  {t("joining")}
                 </>
               ) : (
                 <>
                   <Phone className="w-5 h-5 mr-2" />
-                  Join Conversation
+                  {t("join.conversation")}
                 </>
               )}
             </Button>
@@ -543,7 +565,7 @@ export default function Home() {
 
         {/* Footer */}
         <div className="text-center text-gray-500 text-sm">
-          Powered by Agora Real-Time Communication
+          {t("powered.by")}
         </div>
       </div>
     </div>

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Loader2, Phone, PhoneOff, Mic, MicOff } from "lucide-react";
 import Image from "next/image";
 import { useAgoraCall } from "@/hooks/useAgoraCall";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface ConversationData {
   channelName: string;
@@ -19,9 +20,11 @@ interface ConversationData {
     description: string;
   };
   isAvatarMode: boolean;
+  language: string;
 }
 
 function ConversationPageContent() {
+  const { t } = useLanguage();
   const searchParams = useSearchParams();
   const [conversationData, setConversationData] =
     useState<ConversationData | null>(null);
@@ -67,9 +70,10 @@ function ConversationPageContent() {
     const token = searchParams.get("token");
     const personality = searchParams.get("personality");
     const isAvatarMode = searchParams.get("avatarMode") === "true";
+    const language = searchParams.get("language") || "en";
 
     if (!channelName || !uid || !token || !personality) {
-      setError("Missing conversation parameters");
+      setError(t("missing.parameters"));
       setIsLoading(false);
       return;
     }
@@ -77,8 +81,8 @@ function ConversationPageContent() {
     // Parse personality data
     let personalityData = {
       id: personality,
-      name: "AI Assistant",
-      description: "Helpful and knowledgeable AI companion",
+      name: t("assistant"),
+      description: t("assistant.description"),
     };
 
     // Handle custom personalities
@@ -106,28 +110,28 @@ function ConversationPageContent() {
         id: personality,
         name:
           personality === "santa"
-            ? "Santa"
+            ? t("santa")
             : personality === "lawyer"
-            ? "Lawyer"
+            ? t("lawyer")
             : personality === "doctor"
-            ? "Dr. Judy"
+            ? t("doctor")
             : personality === "quizmaster"
-            ? "Quizmaster"
+            ? t("quizmaster")
             : personality === "wellnessCoach"
-            ? "Wellness Coach"
-            : "AI Assistant",
+            ? t("wellnessCoach")
+            : t("assistant"),
         description:
           personality === "santa"
-            ? "Jolly and festive holiday companion"
+            ? t("santa.description")
             : personality === "lawyer"
-            ? "Professional legal advisor and consultant"
+            ? t("lawyer.description")
             : personality === "doctor"
-            ? "Caring medical professional and health advisor"
+            ? t("doctor.description")
             : personality === "quizmaster"
-            ? "Lively quizmaster hosting a 20-question general knowledge quiz"
+            ? t("quizmaster.description")
             : personality === "wellnessCoach"
-            ? "Positive and encouraging wellness coach"
-            : "Helpful and knowledgeable AI companion",
+            ? t("wellnessCoach.description")
+            : t("assistant.description"),
       };
     }
 
@@ -137,6 +141,7 @@ function ConversationPageContent() {
       token,
       personality: personalityData,
       isAvatarMode,
+      language,
     });
   }, [searchParams]);
 
@@ -205,18 +210,18 @@ function ConversationPageContent() {
       const triggerAgentJoin = async () => {
         try {
           // Add a delay to ensure user's audio track is fully published and ready
-          console.log("User connected, waiting for audio track to be ready...");
+          console.log(t("user.connected.waiting"));
           setIsAgentJoining(true);
           await new Promise((resolve) => setTimeout(resolve, 2000)); // 2 second delay
 
           // Additional check to ensure we have a local audio track
           if (!localAudioTrack) {
-            console.log("No local audio track available, waiting...");
+            console.log(t("no.audio.track.waiting"));
             await new Promise((resolve) => setTimeout(resolve, 1000)); // Additional 1 second
           }
 
           hasTriggeredAgentJoin.current = true;
-          console.log("Triggering conversational AI agent join...");
+          console.log(t("triggering.agent.join"));
 
           // Get custom personality data if it's a custom personality
           let customPersonalityData = null;
@@ -251,12 +256,13 @@ function ConversationPageContent() {
                 sessionStorage.getItem("conversation_tokens") || "{}"
               ).avatarToken,
               customPersonalityData,
+              language: conversationData.language,
             }),
           });
 
           if (agentResponse.ok) {
             const agentData = await agentResponse.json();
-            console.log("Conversational AI agent join response:", agentData);
+            console.log(t("agent.join.response"), agentData);
 
             // Store the agent ID for later use when leaving
             if (agentData.agoraData?.agent_id) {
@@ -272,15 +278,15 @@ function ConversationPageContent() {
 
             // Mark agent as ready
             setIsAgentReady(true);
-            console.log("AI agent is ready and listening!");
+            console.log(t("agent.ready.listening"));
           } else {
             console.error(
-              "Failed to trigger AI agent join:",
+              t("failed.trigger.agent"),
               await agentResponse.text()
             );
           }
         } catch (agentError) {
-          console.error("Error triggering AI agent join:", agentError);
+          console.error(t("error.triggering.agent"), agentError);
         } finally {
           setIsAgentJoining(false);
         }
@@ -351,10 +357,7 @@ function ConversationPageContent() {
 
       // Stop the conversational AI agent if we have an agent ID
       if (conversationData?.agentId) {
-        console.log(
-          "Stopping conversational AI agent:",
-          conversationData.agentId
-        );
+        console.log(t("stopping.agent"), conversationData.agentId);
         const leaveResponse = await fetch("/api/leave-agent", {
           method: "POST",
           headers: {
@@ -366,15 +369,15 @@ function ConversationPageContent() {
         });
 
         if (leaveResponse.ok) {
-          console.log("Agent stopped successfully");
+          console.log(t("agent.stopped"));
         } else {
-          console.error("Failed to stop agent:", await leaveResponse.text());
+          console.error(t("failed.stop.agent"), await leaveResponse.text());
         }
       }
 
       window.location.href = "/";
     } catch (error) {
-      console.error("Error leaving call:", error);
+      console.error(t("error.leaving.call"), error);
       window.location.href = "/";
     }
   };
@@ -384,9 +387,7 @@ function ConversationPageContent() {
       <div className="min-h-screen bg-gradient-to-br from-gray-900 to-black flex flex-col items-center justify-center p-4">
         <div className="text-center space-y-4">
           <Loader2 className="w-8 h-8 animate-spin text-cyan-400 mx-auto" />
-          <h2 className="text-xl font-semibold text-white">
-            Joining conversation...
-          </h2>
+          <h2 className="text-xl font-semibold text-white">{t("joining")}</h2>
           <p className="text-gray-400">
             Connecting to {conversationData?.personality.name}
           </p>
@@ -400,9 +401,7 @@ function ConversationPageContent() {
       <div className="min-h-screen bg-gradient-to-br from-gray-900 to-black flex flex-col items-center justify-center p-4">
         <div className="text-center space-y-4">
           <Loader2 className="w-8 h-8 animate-spin text-cyan-400 mx-auto" />
-          <h2 className="text-xl font-semibold text-white">
-            Leaving conversation...
-          </h2>
+          <h2 className="text-xl font-semibold text-white">{t("leaving")}</h2>
           <p className="text-gray-400">
             Disconnecting from {conversationData?.personality.name}
           </p>
@@ -591,10 +590,10 @@ function ConversationPageContent() {
                 isAgentJoining ? (
                   <div className="flex items-center gap-2 justify-center">
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    AI Agent joining...
+                    {t("joining")}
                   </div>
                 ) : isAgentReady ? (
-                  "AI Agent ready and listening"
+                  t("agent.ready.listening")
                 ) : remoteUsers.length > 0 ? (
                   "Connected to AI Avatar"
                 ) : (
@@ -624,10 +623,10 @@ function ConversationPageContent() {
                 isAgentJoining ? (
                   <div className="flex items-center gap-2 justify-center">
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    AI Agent joining...
+                    {t("joining")}
                   </div>
                 ) : isAgentReady ? (
-                  "AI Agent ready and listening"
+                  t("agent.ready.listening")
                 ) : (
                   "Connected, waiting for AI..."
                 )
@@ -653,7 +652,7 @@ function ConversationPageContent() {
 
       {/* Footer */}
       <div className="p-4 text-center text-gray-500 text-sm">
-        Powered by Agora Real-Time Communication
+        {t("powered.by")}
       </div>
     </div>
   );

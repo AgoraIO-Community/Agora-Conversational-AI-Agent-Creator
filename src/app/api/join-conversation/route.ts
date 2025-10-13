@@ -42,11 +42,11 @@ export async function POST(request: NextRequest) {
       if (!customPersonalityData) {
         console.log(
           "Custom personality selected but no data provided:",
-          personality
+          personality,
         );
         return NextResponse.json(
           { error: "Custom personality data is required" },
-          { status: 400 }
+          { status: 400 },
         );
       }
       systemMessage = customPersonalityData.systemMessage;
@@ -170,7 +170,7 @@ export async function POST(request: NextRequest) {
       console.log("Invalid personality:", personality);
       return NextResponse.json(
         { error: "Invalid personality selected" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -184,7 +184,7 @@ export async function POST(request: NextRequest) {
       console.log("Missing existing conversation data");
       return NextResponse.json(
         { error: "Missing existing conversation data" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -208,7 +208,7 @@ export async function POST(request: NextRequest) {
           error:
             "Missing Agora configuration. Please check your environment variables.",
         },
-        { status: 500 }
+        { status: 500 },
       );
     }
 
@@ -239,7 +239,7 @@ export async function POST(request: NextRequest) {
         remote_rtc_uids: [userUid.toString()], // Always subscribe to the specific user UID
         idle_timeout: 30,
         advanced_features: {
-          enable_aivad: true,
+          enable_aivad: false,
         },
         // turn_detection: {
         //   type: "agora_vad",
@@ -302,7 +302,7 @@ export async function POST(request: NextRequest) {
         "Avatar mode enabled - adding avatar configuration for personality:",
         personality,
         "avatar:",
-        avatarId
+        avatarId,
       );
     } else {
       console.log("Avatar mode disabled - no avatar configuration");
@@ -314,27 +314,27 @@ export async function POST(request: NextRequest) {
       console.log("Missing OpenAI API key");
       return NextResponse.json(
         { error: "Missing OpenAI API key" },
-        { status: 400 }
+        { status: 400 },
       );
     }
     if (!payload.properties.tts.params.key) {
       console.log("Missing ElevenLabs API key");
       return NextResponse.json(
         { error: "Missing ElevenLabs API key" },
-        { status: 400 }
+        { status: 400 },
       );
     }
     if (isAvatarMode && !payload.properties.avatar.params.api_key) {
       console.log("Missing HeyGen API key");
       return NextResponse.json(
         { error: "Missing HeyGen API key" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     console.log(
       "Sending payload to Agora API:",
-      JSON.stringify(payload, null, 2)
+      JSON.stringify(payload, null, 2),
     );
     console.log("Channel and UID details:", {
       channelName,
@@ -360,7 +360,7 @@ export async function POST(request: NextRequest) {
         headers: {
           "Content-Type": "application/json",
           Authorization: `Basic ${Buffer.from(
-            `${customerId}:${customerSecret}`
+            `${customerId}:${customerSecret}`,
           ).toString("base64")}`,
         },
         body: JSON.stringify(payload),
@@ -370,7 +370,7 @@ export async function POST(request: NextRequest) {
       console.log("Agora API response status text:", agoraResponse.statusText);
       console.log(
         "Agora API response headers:",
-        Object.fromEntries(agoraResponse.headers.entries())
+        Object.fromEntries(agoraResponse.headers.entries()),
       );
 
       if (!agoraResponse.ok) {
@@ -393,7 +393,7 @@ export async function POST(request: NextRequest) {
             details: errorText,
             statusCode: agoraResponse.status,
           },
-          { status: 500 }
+          { status: 500 },
         );
       }
 
@@ -414,7 +414,7 @@ export async function POST(request: NextRequest) {
         {
           error: "Missing conversation data",
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
   } catch (error) {
@@ -425,7 +425,7 @@ export async function POST(request: NextRequest) {
           error instanceof Error ? error.message : "Unknown error"
         }`,
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

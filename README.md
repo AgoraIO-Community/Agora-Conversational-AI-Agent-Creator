@@ -1,4 +1,4 @@
-# Conversational AI
+# Conversational AI - Agent Creator
 
 Voice-first AI conversations with multiple characters and virtual avatars. Built with Next.js 14 and powered by Agora's Conversational AI platform.
 
